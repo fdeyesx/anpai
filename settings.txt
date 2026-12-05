@@ -1,0 +1,7 @@
+work=25
+short=5
+long=15
+long_after=4
+volume=60
+font=0
+background=bg1
