@@ -254,12 +254,19 @@ public:
 
 		if (hasImage_) {
 			const sf::Vector2u s = texture.getSize();
+			const sf::Vector2u ts = target.getSize();
 			if (s.x > 0 && s.y > 0) {
 				const float scale = std::max(size.x / s.x, size.y / s.y);
 				sf::Sprite sprite(texture);
 				sprite.setScale(sf::Vector2f(scale, scale));
 				sprite.setPosition(sf::Vector2f(pos.x - (s.x * scale - size.x) * 0.5f, pos.y - (s.y * scale - size.y) * 0.5f));
+
+				sf::View view = target.getView();
+				view.setScissor(sf::FloatRect( { pos.x/ts.x, pos.y/ts.y }, { size.x/ts.x, size.y/ts.y }));
+				const sf::View old = target.getView();
+				target.setView(view);
 				target.draw(sprite);
+				target.setView(old);
 			}
 		}
 		else {
