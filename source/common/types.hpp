@@ -194,3 +194,18 @@ struct Date {
     std::string dateText(const Date& d) {
         return twoDigits(d.day) + "." + twoDigits(d.month);
     }
+
+struct Layout {
+    float w = 1280.f, h = 720.f;
+    float sx = 1.f, sy = 1.f; //scale
+
+    void setSize(float nw, float nh) {
+        w = nw; h = nh;
+        sx = nw / 1000.f;
+        sy = nh / 700.f;
+    }
+
+    float dx(float designPx) const { return designPx * sx; }
+    float dy(float designPx) const { return designPx * sy; }
+    float fontsize(float designPx) const { return designPx * 0.5f * (sx + sy); }
+};

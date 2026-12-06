@@ -15,9 +15,19 @@
 class Scene {
 protected:
     Array<widget*> widgets;
+    Vec2 screen{ 1000.f, 700.f };
 public:
     Scene() = default;
     virtual ~Scene() = default;
+
+    void setScreen(Vec2 size) {
+        screen = size;
+        onResize(screen);
+    }
+
+    virtual void onResize(Vec2 size) {
+        (void)size;
+    }
 
     virtual void handleEvent(const Event& e) = 0;
     virtual void update(float dt) = 0;
@@ -76,6 +86,10 @@ public:
 	void draw(sf::RenderTarget& t) { 
         if (Scene* s = currentScene()) s->draw(t); 
     }
+
+	void setScreen(Vec2 size) {
+		for (int i = 0; i < scenes.getsize(); ++i) scenes[i]->setScreen(size);
+	}
 };
 
 class MainScene : public Scene {
@@ -123,25 +137,16 @@ private:
 public:
 	MainScene(Database& db)
 		: database(db), stats(db.sessions),
-		  startSessionButton("start a session", Vec2(664.f, 372.f), Vec2(270.f, 38.f)),
-		  backgroundButton("change a background", Vec2(664.f, 420.f), Vec2(270.f, 38.f)) {
+		  startSessionButton("start a session", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  backgroundButton("change a background", Vec2(0.f, 0.f), Vec2(0.f, 0.f)) {
 
-		banner.setPosition(Vec2(0.f, 0.f));
-		banner.setSize(Vec2(1000.f, 210.f));
 		banner.setTitle("get things done");
 
 		todayPanel.setTitle("today");
 		todayPanel.setAccent(Color(247, 215, 222));
-		todayPanel.setPosition(Vec2(40.f, 300.f));
-		todayPanel.setSize(Vec2(560.f, 330.f));
 
 		quickPanel.setTitle("quick access");
 		quickPanel.setAccent(Color(239, 228, 206));
-		quickPanel.setPosition(Vec2(624.f, 300.f));
-		quickPanel.setSize(Vec2(336.f, 330.f));
-
-		dayRing.setPosition(Vec2(300.f, 400.f));
-		dayRing.setSize(Vec2(150.f, 150.f));
 
 		addWidget(&banner);
 		addWidget(&todayPanel);
@@ -149,6 +154,29 @@ public:
 		addWidget(&dayRing);
 		addWidget(&startSessionButton);
 		addWidget(&backgroundButton);
+	}
+
+	void onResize(Vec2 size) override {
+		Layout L;
+		L.setSize(size.x, size.y);
+
+		banner.setPosition(Vec2(L.dx(0.f), L.dy(0.f)));
+		banner.setSize(Vec2(L.dx(1000.f), L.dy(210.f)));
+
+		todayPanel.setPosition(Vec2(L.dx(40.f), L.dy(300.f)));
+		todayPanel.setSize(Vec2(L.dx(560.f), L.dy(330.f)));
+
+		quickPanel.setPosition(Vec2(L.dx(624.f), L.dy(300.f)));
+		quickPanel.setSize(Vec2(L.dx(336.f), L.dy(330.f)));
+
+		dayRing.setPosition(Vec2(L.dx(300.f), L.dy(400.f)));
+		dayRing.setSize(Vec2(L.dx(150.f), L.dy(150.f)));
+
+		startSessionButton.setPosition(Vec2(L.dx(664.f), L.dy(372.f)));
+		startSessionButton.setSize(Vec2(L.dx(270.f), L.dy(38.f)));
+
+		backgroundButton.setPosition(Vec2(L.dx(664.f), L.dy(420.f)));
+		backgroundButton.setSize(Vec2(L.dx(270.f), L.dy(38.f)));
 	}
 
     void onEnter() override { 
@@ -209,11 +237,14 @@ public:
 		sf::Font& display = Fonts::getFont(Display);
 		sf::Font& body = Fonts::getFont(Body);
 
-		drawText(target, display, todayText, Vec2(64.f, 360.f), 26, sf::Color(74, 59, 51));
-		drawText(target, body, "tasks with deadline today", Vec2(64.f, 396.f), 13, sf::Color(138, 126, 116));
+		Layout L;
+		L.setSize(screen.x, screen.y);
 
-		drawText(target, display, streakText, Vec2(64.f, 470.f), 22, sf::Color(74, 59, 51));
-		drawText(target, body, phrases[phraseIndex], Vec2(64.f, 502.f), 13, sf::Color(138, 126, 116));
+		drawText(target, display, todayText, Vec2(L.dx(64.f), L.dy(360.f)), (int)L.fontsize(26.f), sf::Color(74, 59, 51));
+		drawText(target, body, "tasks with deadline today", Vec2(L.dx(64.f), L.dy(396.f)), (int)L.fontsize(13.f), sf::Color(138, 126, 116));
+
+		drawText(target, display, streakText, Vec2(L.dx(64.f), L.dy(470.f)), (int)L.fontsize(22.f), sf::Color(74, 59, 51));
+		drawText(target, body, phrases[phraseIndex], Vec2(L.dx(64.f), L.dy(502.f)), (int)L.fontsize(13.f), sf::Color(138, 126, 116));
     }
 
     std::string name() const override { return "MainScene"; }
@@ -256,38 +287,23 @@ private:
 public:
     TasksScene(Database& db)
 		: database(db), taskService(db), categoryService(db),
-		  addTaskButton("+ task", Vec2(316.f, 588.f), Vec2(150.f, 32.f)),
-		  addSubtaskButton("+ subtask", Vec2(476.f, 588.f), Vec2(150.f, 32.f)),
-		  addCategoryButton("+", Vec2(52.f, 530.f), Vec2(42.f, 26.f)),
-		  removeCategoryButton("-", Vec2(98.f, 530.f), Vec2(42.f, 26.f)),
-		  renameCategoryButton("=", Vec2(144.f, 530.f), Vec2(42.f, 26.f)),
-		  upButton("^", Vec2(190.f, 530.f), Vec2(42.f, 26.f)),
-		  downButton("v", Vec2(236.f, 530.f), Vec2(42.f, 26.f)) {
+		  addTaskButton("+ task", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  addSubtaskButton("+ subtask", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  addCategoryButton("+", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  removeCategoryButton("-", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  renameCategoryButton("=", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  upButton("^", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  downButton("v", Vec2(0.f, 0.f), Vec2(0.f, 0.f)) {
 
 		leftPanel.setTitle("categories");
 		leftPanel.setAccent(Color(221, 237, 228));
-		leftPanel.setPosition(Vec2(40.f, 40.f));
-		leftPanel.setSize(Vec2(250.f, 600.f));
 
 		rightPanel.setTitle("tasks");
 		rightPanel.setAccent(Color(247, 215, 222));
-		rightPanel.setPosition(Vec2(300.f, 40.f));
-		rightPanel.setSize(Vec2(640.f, 600.f));
 
 		categories.setDatabase(&database);
-		categories.setPosition(Vec2(52.f, 96.f));
-		categories.setSize(Vec2(226.f, 340.f));
-
-		ring.setPosition(Vec2(60.f, 450.f));
-		ring.setSize(Vec2(64.f, 64.f));
-
 		table.setService(&taskService);
-		table.setPosition(Vec2(316.f, 96.f));
-		table.setSize(Vec2(608.f, 420.f));
-
 		titleInput.setPlaceholder("name of the category or task");
-		titleInput.setPosition(Vec2(316.f, 540.f));
-		titleInput.setSize(Vec2(460.f, 32.f));
 
 		addWidget(&leftPanel);
 		addWidget(&rightPanel);
@@ -302,6 +318,46 @@ public:
 		addWidget(&renameCategoryButton);
 		addWidget(&upButton);
 		addWidget(&downButton);
+	}
+
+	void onResize(Vec2 size) override {
+		Layout L;
+		L.setSize(size.x, size.y);
+
+		leftPanel.setPosition(Vec2(L.dx(40.f), L.dy(40.f)));
+		leftPanel.setSize(Vec2(L.dx(250.f), L.dy(600.f)));
+
+		rightPanel.setPosition(Vec2(L.dx(300.f), L.dy(40.f)));
+		rightPanel.setSize(Vec2(L.dx(640.f), L.dy(600.f)));
+
+		categories.setPosition(Vec2(L.dx(52.f), L.dy(96.f)));
+		categories.setSize(Vec2(L.dx(226.f), L.dy(340.f)));
+
+		ring.setPosition(Vec2(L.dx(60.f), L.dy(450.f)));
+		ring.setSize(Vec2(L.dx(64.f), L.dy(64.f)));
+
+		table.setPosition(Vec2(L.dx(316.f), L.dy(96.f)));
+		table.setSize(Vec2(L.dx(608.f), L.dy(420.f)));
+
+		titleInput.setPosition(Vec2(L.dx(316.f), L.dy(540.f)));
+		titleInput.setSize(Vec2(L.dx(460.f), L.dy(32.f)));
+
+		addTaskButton.setPosition(Vec2(L.dx(316.f), L.dy(588.f)));
+		addTaskButton.setSize(Vec2(L.dx(150.f), L.dy(32.f)));
+
+		addSubtaskButton.setPosition(Vec2(L.dx(476.f), L.dy(588.f)));
+		addSubtaskButton.setSize(Vec2(L.dx(150.f), L.dy(32.f)));
+
+		addCategoryButton.setPosition(Vec2(L.dx(52.f), L.dy(530.f)));
+		addCategoryButton.setSize(Vec2(L.dx(42.f), L.dy(26.f)));
+		removeCategoryButton.setPosition(Vec2(L.dx(98.f), L.dy(530.f)));
+		removeCategoryButton.setSize(Vec2(L.dx(42.f), L.dy(26.f)));
+		renameCategoryButton.setPosition(Vec2(L.dx(144.f), L.dy(530.f)));
+		renameCategoryButton.setSize(Vec2(L.dx(42.f), L.dy(26.f)));
+		upButton.setPosition(Vec2(L.dx(190.f), L.dy(530.f)));
+		upButton.setSize(Vec2(L.dx(42.f), L.dy(26.f)));
+		downButton.setPosition(Vec2(L.dx(236.f), L.dy(530.f)));
+		downButton.setSize(Vec2(L.dx(42.f), L.dy(26.f)));
 	}
 
 	void onEnter() override { 
@@ -425,35 +481,21 @@ private:
 public:
 	SessionScene(Database& db)
 		: database(db), taskService(db), categoryService(db), sessionService(db),
-		  startButton("start", Vec2(676.f, 300.f), Vec2(130.f, 34.f)),
-		  pauseButton("pause", Vec2(816.f, 300.f), Vec2(130.f, 34.f)),
-		  resetButton("reset", Vec2(676.f, 344.f), Vec2(270.f, 34.f)) {
+		  startButton("start", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  pauseButton("pause", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  resetButton("reset", Vec2(0.f, 0.f), Vec2(0.f, 0.f)) {
 
 		leftPanel.setTitle("Categories");
 		leftPanel.setAccent(Color(221, 237, 228));
-		leftPanel.setPosition(Vec2(40.f, 40.f));
-		leftPanel.setSize(Vec2(200.f, 600.f));
 
 		middlePanel.setTitle("Tasks");
 		middlePanel.setAccent(Color(239, 228, 206));
-		middlePanel.setPosition(Vec2(252.f, 40.f));
-		middlePanel.setSize(Vec2(400.f, 600.f));
 
 		rightPanel.setTitle("Session");
 		rightPanel.setAccent(Color(247, 215, 222));
-		rightPanel.setPosition(Vec2(664.f, 40.f));
-		rightPanel.setSize(Vec2(296.f, 600.f));
 
 		categories.setDatabase(&database);
-		categories.setPosition(Vec2(52.f, 96.f));
-		categories.setSize(Vec2(176.f, 520.f));
-
 		table.setService(&taskService);
-		table.setPosition(Vec2(268.f, 96.f));
-		table.setSize(Vec2(368.f, 500.f));
-
-		ring.setPosition(Vec2(740.f, 110.f));
-		ring.setSize(Vec2(140.f, 140.f));
 
 		addWidget(&leftPanel);
 		addWidget(&middlePanel);
@@ -464,6 +506,38 @@ public:
 		addWidget(&startButton);
 		addWidget(&pauseButton);
 		addWidget(&resetButton);
+	}
+
+	void onResize(Vec2 size) override {
+		Layout L;
+		L.setSize(size.x, size.y);
+
+		leftPanel.setPosition(Vec2(L.dx(40.f), L.dy(40.f)));
+		leftPanel.setSize(Vec2(L.dx(200.f), L.dy(600.f)));
+
+		middlePanel.setPosition(Vec2(L.dx(252.f), L.dy(40.f)));
+		middlePanel.setSize(Vec2(L.dx(400.f), L.dy(600.f)));
+
+		rightPanel.setPosition(Vec2(L.dx(664.f), L.dy(40.f)));
+		rightPanel.setSize(Vec2(L.dx(296.f), L.dy(600.f)));
+
+		categories.setPosition(Vec2(L.dx(52.f), L.dy(96.f)));
+		categories.setSize(Vec2(L.dx(176.f), L.dy(520.f)));
+
+		table.setPosition(Vec2(L.dx(268.f), L.dy(96.f)));
+		table.setSize(Vec2(L.dx(368.f), L.dy(500.f)));
+
+		ring.setPosition(Vec2(L.dx(740.f), L.dy(110.f)));
+		ring.setSize(Vec2(L.dx(140.f), L.dy(140.f)));
+
+		startButton.setPosition(Vec2(L.dx(676.f), L.dy(300.f)));
+		startButton.setSize(Vec2(L.dx(130.f), L.dy(34.f)));
+
+		pauseButton.setPosition(Vec2(L.dx(816.f), L.dy(300.f)));
+		pauseButton.setSize(Vec2(L.dx(130.f), L.dy(34.f)));
+
+		resetButton.setPosition(Vec2(L.dx(676.f), L.dy(344.f)));
+		resetButton.setSize(Vec2(L.dx(270.f), L.dy(34.f)));
 	}
 
 	void onEnter() override {
@@ -513,22 +587,32 @@ public:
 		sf::Font& display = Fonts::getFont(Display);
 		sf::Font& body = Fonts::getFont(Body);
 
-		const float clockWidth = textWidth(display, clockText, 30);
-		drawText(target, display, clockText, Vec2(810.f - clockWidth * 0.5f, 232.f), 30, sf::Color(74, 59, 51));
+		Layout L;
+		L.setSize(screen.x, screen.y);
 
-		const float taskWidth = textWidth(body, taskText, 14);
-		drawText(target, body, taskText, Vec2(810.f - taskWidth * 0.5f, 396.f), 14, sf::Color(138, 126, 116));
+		const int clockSize = (int)L.fontsize(30.f);
+		const float clockWidth = textWidth(display, clockText, clockSize);
+		drawText(target, display, clockText,
+		         Vec2(L.dx(810.f) - clockWidth * 0.5f, L.dy(232.f)), clockSize, sf::Color(74, 59, 51));
 
-		const float counterWidth = textWidth(body, counterText, 14);
-		drawText(target, body, counterText, Vec2(810.f - counterWidth * 0.5f, 420.f), 14, sf::Color(138, 126, 116));
+		const int smallSize = (int)L.fontsize(14.f);
+		const float taskWidth = textWidth(body, taskText, smallSize);
+		drawText(target, body, taskText,
+		         Vec2(L.dx(810.f) - taskWidth * 0.5f, L.dy(396.f)), smallSize, sf::Color(138, 126, 116));
+
+		const float counterWidth = textWidth(body, counterText, smallSize);
+		drawText(target, body, counterText,
+		         Vec2(L.dx(810.f) - counterWidth * 0.5f, L.dy(420.f)), smallSize, sf::Color(138, 126, 116));
 
 		const char* stateText = "press start";
 		if (sessionService.getTimer().getState() == TimerState::Work) stateText = "work";
 		if (sessionService.getTimer().getState() == TimerState::Break) stateText = "break";
 		if (sessionService.getTimer().getState() == TimerState::Paused) stateText = "pause";
 
-		const float stateWidth = textWidth(display, stateText, 16);
-		drawText(target, display, stateText, Vec2(810.f - stateWidth * 0.5f, 452.f), 16, sf::Color(74, 59, 51));
+		const int stateSize = (int)L.fontsize(16.f);
+		const float stateWidth = textWidth(display, stateText, stateSize);
+		drawText(target, display, stateText,
+		         Vec2(L.dx(810.f) - stateWidth * 0.5f, L.dy(452.f)), stateSize, sf::Color(74, 59, 51));
 	}
 
 	std::string name() const override { return "SessionScene"; }
@@ -566,28 +650,48 @@ private:
 		sf::Font& display = Fonts::getFont(Display);
 		sf::Font& body = Fonts::getFont(Body);
 
-		drawText(target, display, value, at, 26, sf::Color(74, 59, 51));
-		drawText(target, body, title, Vec2(at.x, at.y + 34.f), 12, sf::Color(138, 126, 116));
+		Layout L;
+		L.setSize(screen.x, screen.y);
+
+		drawText(target, display, value, at, (int)L.fontsize(26.f), sf::Color(74, 59, 51));
+		drawText(target, body, title, Vec2(at.x, at.y + L.dy(34.f)), (int)L.fontsize(12.f), sf::Color(138, 126, 116));
 	}
 public:
 	StatsScene(Database& db): database(db), stats(db.sessions),
-		  weekButton("week", Vec2(640.f, 254.f), Vec2(120.f, 30.f)),
-		  monthButton("month", Vec2(770.f, 254.f), Vec2(120.f, 30.f)) {
+		  weekButton("week", Vec2(0.f, 0.f), Vec2(0.f, 0.f)),
+		  monthButton("month", Vec2(0.f, 0.f), Vec2(0.f, 0.f)) {
 
 		summaryPanel.setTitle("Summary");
 		summaryPanel.setAccent(Color(221, 237, 228));
-		summaryPanel.setPosition(Vec2(40.f, 40.f));
-		summaryPanel.setSize(Vec2(890.f, 150.f));
 
 		chartPanel.setTitle("Activity");
 		chartPanel.setAccent(Color(239, 228, 206));
-		chartPanel.setPosition(Vec2(40.f, 206.f));
-		chartPanel.setSize(Vec2(890.f, 434.f));
 
 		addWidget(&summaryPanel);
 		addWidget(&chartPanel);
+		addWidget(&chart);
 		addWidget(&weekButton);
 		addWidget(&monthButton);
+	}
+
+	void onResize(Vec2 size) override {
+		Layout L;
+		L.setSize(size.x, size.y);
+
+		summaryPanel.setPosition(Vec2(L.dx(40.f), L.dy(40.f)));
+		summaryPanel.setSize(Vec2(L.dx(890.f), L.dy(150.f)));
+
+		chartPanel.setPosition(Vec2(L.dx(40.f), L.dy(206.f)));
+		chartPanel.setSize(Vec2(L.dx(890.f), L.dy(434.f)));
+
+		weekButton.setPosition(Vec2(L.dx(640.f), L.dy(254.f)));
+		weekButton.setSize(Vec2(L.dx(120.f), L.dy(30.f)));
+
+		monthButton.setPosition(Vec2(L.dx(770.f), L.dy(254.f)));
+		monthButton.setSize(Vec2(L.dx(120.f), L.dy(30.f)));
+
+		chart.setPosition(Vec2(L.dx(64.f), L.dy(290.f)));
+		chart.setSize(Vec2(L.dx(840.f), L.dy(300.f)));
 	}
 
 	void onEnter() override { 
@@ -625,10 +729,13 @@ public:
 		const std::string longestText = std::to_string(stats.longestSession()) + " min";
 		const std::string streakText = std::to_string(stats.streakDays()) + " d";
 
-		drawStat(target, Vec2(64.f, 96.f), "total", totalText);
-		drawStat(target, Vec2(284.f, 96.f), "best day", bestText);
-		drawStat(target, Vec2(584.f, 96.f), "the longest", longestText);
-		drawStat(target, Vec2(784.f, 96.f), "days in a row", streakText);
+		Layout L;
+		L.setSize(screen.x, screen.y);
+
+		drawStat(target, Vec2(L.dx(64.f), L.dy(96.f)),  "total",         totalText);
+		drawStat(target, Vec2(L.dx(284.f), L.dy(96.f)), "best day",      bestText);
+		drawStat(target, Vec2(L.dx(584.f), L.dy(96.f)), "the longest",   longestText);
+		drawStat(target, Vec2(L.dx(784.f), L.dy(96.f)), "days in a row", streakText);
 	}
 
 	std::string name() const override { return "StatsScene"; }

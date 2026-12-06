@@ -6,6 +6,7 @@ class Render {
 public:
     virtual ~Render() = default;
 
+    virtual sf::Vector2u windowSize() const = 0;
     virtual bool isOpen() const { return false; };
     virtual void close() {};
     virtual bool pollEvent(Event& event) { (void)event; return false; };

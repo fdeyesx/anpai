@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
 #include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include "render/windows_render.hpp"
 #include "gui/scene.hpp"
 #include "gui/tasks_table.hpp"
@@ -38,6 +40,8 @@ private:
 	    //mainScene.addWidget(&quickPanel);
     //}
 
+	static Vec2 winSize(WindowsRender& r) { return Vec2((float)r.windowSize().x, (float)r.windowSize().y); }
+
 	void loadFonts(){
         try{
             fonts.load("assets/fonts/display.ttf", "assets/fonts/body.ttf");
@@ -49,7 +53,7 @@ private:
     }
 
 public:
-	App() : render(1000, 700, "Get Things Done"), rail(4), mainScene(db), tasksScene(db), sessionScene(db), statsScene(db) {}
+	App() : render(1280, 720, "Get Things Done"), rail(4), mainScene(db), tasksScene(db), sessionScene(db), statsScene(db) {}
 	~App() {}
 	int run(){
         loadFonts();
@@ -68,8 +72,12 @@ public:
         manager.addScene(&sessionScene);
         manager.addScene(&statsScene);
 
-        rail.setPosition(Vec2(960.f, 260.f));
-        rail.setSize(Vec2(30.f, 4.f * 14.f));
+        manager.setScreen(winSize(render));
+
+        Layout L;
+        L.setSize(winSize(render).x, winSize(render).y);
+        rail.setPosition(Vec2(L.dx(960.f), L.dy(260.f)));
+        rail.setSize(Vec2(L.dx(30.f), L.dy(56.f)));
         rail.setSelected(0);
 
         mainScene.setRail(&rail);
@@ -84,6 +92,14 @@ public:
             while (render.pollEvent(e) && flag == 0) {
                 if (e.type == Closed) { render.close(); flag = 1; }
                 if (e.type == KeyPressed && e.key == Escape) { render.close(); flag = 1; }
+
+                if (e.type == Resized) {
+                    manager.setScreen(e.windowSize);
+                    Layout L;
+                    L.setSize(e.windowSize.x, e.windowSize.y);
+                    rail.setPosition(Vec2(L.dx(960.f), L.dy(260.f)));
+                    rail.setSize(Vec2(L.dx(30.f), L.dy(56.f)));
+                }
 
                 if (flag == 0) {
                     manager.handleEvent(e);

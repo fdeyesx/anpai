@@ -16,6 +16,8 @@ public:
         if (window.isOpen()) window.close();
     }
 
+    sf::Vector2u windowSize() const override { return window.getSize(); }
+
     bool isOpen() const {
         return window.isOpen();
     };
@@ -32,6 +34,8 @@ public:
         if (const auto* r = sfEvent->getIf<sf::Event::Resized>()) {
             event.type = Resized;
             event.windowSize = Vec2(static_cast<float>(r->size.x), static_cast<float>(r->size.y));
+
+            window.setView(sf::View(sf::FloatRect(sf::Vector2f(0.f, 0.f), sf::Vector2f(static_cast<float>(r->size.x), static_cast<float>(r->size.y)))));
             return true;
         }
 
