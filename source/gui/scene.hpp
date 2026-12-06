@@ -123,7 +123,7 @@ private:
 		"stay focused",
 		"dont skip days"
 	};
-	int   phraseIndex = 0;
+	int phraseIndex = 0;
 	float phraseTimer = 0.f;
 	float phraseInterval = 7.f;
 
@@ -219,7 +219,7 @@ public:
 		todayText = std::to_string(done) + " / " + std::to_string(total);
 
 		const int streak = stats.streakDays();
-		streakText = std::to_string(streak) + (streak == 1 ? " day in a row" : "days in a row");
+		streakText = std::to_string(streak) + (streak == 1 ? " day in a row" : " days in a row");
 
 		if (startRequested) {
             startRequested = false;
@@ -428,8 +428,14 @@ public:
 			titleInput.clear();
 		}
 
-		if (upButton.takeClick() && currentCategoryId != 0) categoryService.moveUp(currentCategoryId);
-		if (downButton.takeClick() && currentCategoryId != 0) categoryService.moveDown(currentCategoryId);
+		if (upButton.takeClick() && currentCategoryId != 0) {
+			categoryService.moveUp(currentCategoryId);
+			syncWithSelection();
+		}
+		if (downButton.takeClick() && currentCategoryId != 0) {
+			categoryService.moveDown(currentCategoryId);
+			syncWithSelection();
+		}
 
 		Category* current = categoryService.find(currentCategoryId);
 		ring.setRatio(current != nullptr ? current->progres() : 0.0);
@@ -592,17 +598,14 @@ public:
 
 		const int clockSize = (int)L.fontsize(30.f);
 		const float clockWidth = textWidth(display, clockText, clockSize);
-		drawText(target, display, clockText,
-		         Vec2(L.dx(810.f) - clockWidth * 0.5f, L.dy(232.f)), clockSize, sf::Color(74, 59, 51));
+		drawText(target, display, clockText, Vec2(L.dx(810.f) - clockWidth * 0.5f, L.dy(232.f)), clockSize, sf::Color(74, 59, 51));
 
 		const int smallSize = (int)L.fontsize(14.f);
 		const float taskWidth = textWidth(body, taskText, smallSize);
-		drawText(target, body, taskText,
-		         Vec2(L.dx(810.f) - taskWidth * 0.5f, L.dy(396.f)), smallSize, sf::Color(138, 126, 116));
+		drawText(target, body, taskText, Vec2(L.dx(810.f) - taskWidth * 0.5f, L.dy(396.f)), smallSize, sf::Color(138, 126, 116));
 
 		const float counterWidth = textWidth(body, counterText, smallSize);
-		drawText(target, body, counterText,
-		         Vec2(L.dx(810.f) - counterWidth * 0.5f, L.dy(420.f)), smallSize, sf::Color(138, 126, 116));
+		drawText(target, body, counterText, Vec2(L.dx(810.f) - counterWidth * 0.5f, L.dy(420.f)), smallSize, sf::Color(138, 126, 116));
 
 		const char* stateText = "press start";
 		if (sessionService.getTimer().getState() == TimerState::Work) stateText = "work";
@@ -611,8 +614,7 @@ public:
 
 		const int stateSize = (int)L.fontsize(16.f);
 		const float stateWidth = textWidth(display, stateText, stateSize);
-		drawText(target, display, stateText,
-		         Vec2(L.dx(810.f) - stateWidth * 0.5f, L.dy(452.f)), stateSize, sf::Color(74, 59, 51));
+		drawText(target, display, stateText, Vec2(L.dx(810.f) - stateWidth * 0.5f, L.dy(452.f)), stateSize, sf::Color(74, 59, 51));
 	}
 
 	std::string name() const override { return "SessionScene"; }
@@ -732,9 +734,9 @@ public:
 		Layout L;
 		L.setSize(screen.x, screen.y);
 
-		drawStat(target, Vec2(L.dx(64.f), L.dy(96.f)),  "total",         totalText);
-		drawStat(target, Vec2(L.dx(284.f), L.dy(96.f)), "best day",      bestText);
-		drawStat(target, Vec2(L.dx(584.f), L.dy(96.f)), "the longest",   longestText);
+		drawStat(target, Vec2(L.dx(64.f), L.dy(96.f)), "total", totalText);
+		drawStat(target, Vec2(L.dx(284.f), L.dy(96.f)), "best day", bestText);
+		drawStat(target, Vec2(L.dx(584.f), L.dy(96.f)), "the longest", longestText);
 		drawStat(target, Vec2(L.dx(784.f), L.dy(96.f)), "days in a row", streakText);
 	}
 

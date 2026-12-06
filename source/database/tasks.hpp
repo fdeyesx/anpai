@@ -105,7 +105,8 @@ public:
 
 	Task* addRoot(Task& t) {
 		if (this->getRoot() == nullptr) {
-			return &(this->addRootNode(t)->value);
+			Task dummy;
+			this->addRootNode(dummy);
 		}
 		return addChild(this->getRoot()->value, t);
 	}
@@ -135,7 +136,11 @@ public:
 	}
 
 	int totalCount() {
-		return countNodes(this->getRoot());
+		auto* root = this->getRoot();
+		if (root == nullptr) return 0;
+		int total = countNodes(root);
+		if (root->value.id() == 0) --total;
+		return total;
 	}
 
 	double progress() {

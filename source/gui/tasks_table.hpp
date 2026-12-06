@@ -19,7 +19,7 @@ private:
     int selectedId = -1;
 
     static sf::Color priorityColor(Priority p) {
-		if (p == high)   return sf::Color(217, 138, 146);
+		if (p == high) return sf::Color(217, 138, 146);
 		if (p == medium) return sf::Color(227, 197, 138);
 		return sf::Color(157, 191, 168);
 	}
@@ -105,6 +105,7 @@ public:
         if (category == nullptr) return;
 
         auto* root = category->tasks.getRoot();
+		if (root == nullptr) return;
         if(root->value.id()==0){
             for (int i = 0; i < root->children.getsize(); ++i) {
 				collect(root->children[i], 0);

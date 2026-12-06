@@ -24,7 +24,7 @@ public:
 
 		Task& t = node->value;
 
-		file << catId << "|" << catName << "|"
+		file << catId << "|" << catName << "|" << depth << "|" 
 			<< t.id() << "|" << t.getTitle() << "|"
 			<< static_cast<int>(t.getPriority()) << "|"
 			<< t.getDeadline().day << "|"
@@ -44,13 +44,18 @@ public:
 		for (Listiterator<Category> it = categories.begin(); it != categories.end_it(); ++it) {
 			Category& cat = *it;
 
-			if (isDummyRoot(cat.tasks.getRoot()->value)) {
-				for (int i = 0; i < cat.tasks.getRoot()->children.getsize(); ++i) {
-					saveTaskTree(file, cat.id, cat.name, cat.tasks.getRoot()->children[i], 0);
+			file << "#" << cat.id << "|" << cat.name << "\n";
+
+			auto* root = cat.tasks.getRoot();
+			if (root != nullptr){
+				if (isDummyRoot(root->value)) {
+					for (int i = 0; i < root->children.getsize(); ++i) {
+						saveTaskTree(file, cat.id, cat.name, root->children[i], 0);
+					}
 				}
-			}
-			else {
-				saveTaskTree(file, cat.id, cat.name, cat.tasks.getRoot(), 0);
+				else {
+					saveTaskTree(file, cat.id, cat.name, root, 0);
+				}
 			}
 		}
 
@@ -88,28 +93,28 @@ public:
 
 		std::string line;
 		while (std::getline(file, line)) {
-			if (line.length() > 0 && line[0] == '#') {
+			if (!line.empty()) {
+			bool hasDepth = (line[0] == '#');
+			std::string body = hasDepth ? line.substr(1) : line;
+	
+			if (!body.empty()) {
 				std::string tokens[MAXT];
 				int tokenIndex = 0;
 
-				for (int i = 0; i < line.length(); ++i) {
-					char c = line[i];
+				for (int i = 0; i < body.length(); ++i) {
+					char c = body[i];
 					if (c == '|') {
 						if (tokenIndex + 1 < MAXT) tokenIndex++;
+					} else {
+						tokens[tokenIndex] += c;
 					}
-					else tokens[tokenIndex] += c;
 				}
+				const int tokenCount = tokenIndex + 1;
+				const int shift = hasDepth ? 0 : -1;
+
 				try {
 					int catId = std::stoi(tokens[0]);
 					std::string catName = tokens[1];
-					int depth = std::stoi(tokens[2]);
-					int taskId = std::stoi(tokens[3]);
-					std::string title = tokens[4];
-					Priority p = static_cast<Priority>(std::stoi(tokens[5]));
-					Date d(std::stoi(tokens[6]), std::stoi(tokens[7]), std::stoi(tokens[8]));
-					bool isDone = (std::stoi(tokens[9]) == 1);
-
-					if (depth < 0 || depth >= MAXT) throw ParseError();
 
 					Category* cat = categories.find(catId);
 					if (!cat) {
@@ -120,26 +125,38 @@ public:
 						for (int i = 0; i < MAXD; ++i) parents[i] = nullptr;
 					}
 
-					Task newTask(taskId, title, p, d);
-					if (isDone) newTask.toggleDone();
+					if (!hasDepth && tokenCount >= 9) { 
+						const bool oldFormat = (tokenCount == 9);
+						const int shift = oldFormat ? -1 : 0;
 
-					Task::reserveId(taskId);
+						int depth = oldFormat ? 0 : std::stoi(tokens[2]);
+						int taskId = std::stoi(tokens[3 + shift]);
+						std::string title = tokens[4 + shift];
+						Priority p = static_cast<Priority>(std::stoi(tokens[5 + shift]));
+						Date d(std::stoi(tokens[6 + shift]), std::stoi(tokens[7 + shift]), std::stoi(tokens[8 + shift]));
+						bool isDone = (std::stoi(tokens[9 + shift]) == 1);
 
-					if (depth == 0) {
-						parents[0] = cat->tasks.addRoot(newTask);
+						if (depth < 0 || depth >= MAXD) throw ParseError();
+
+						Task newTask(taskId, title, p, d);
+						if (isDone) newTask.toggleDone();
+
+						Task::reserveId(taskId);
+
+						if (depth == 0) {
+							parents[0] = cat->tasks.addRoot(newTask);
+						}
+						else {
+							if (parents[depth - 1] == nullptr) throw ParseError();
+							parents[depth] = cat->tasks.addChild(*parents[depth - 1], newTask);
+						}
 					}
-					else {
-						if (parents[depth - 1] == nullptr) throw ParseError();
-						parents[depth] = cat->tasks.addChild(*parents[depth - 1], newTask);
-					}
-
-				}
-				catch (...) {
-					throw ParseError();
-				}
-
-			}
-		}
+            	} catch (...) {
+                	throw ParseError(); 
+            	}
+        	}	
+    	}
+	}
 	}
 
 	void loadSessions(std::string& path, SessionLog& log) {
