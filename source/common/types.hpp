@@ -109,7 +109,7 @@ struct Event {
     MouseButton button = MouseButton::Left;
     int wheelDelta = 0;
     Key key = Key::Unknown;
-    char unicode = 0;
+    char32_t unicode = 0;
     Vec2 windowSize;
 };
 

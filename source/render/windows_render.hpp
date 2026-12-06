@@ -69,7 +69,7 @@ public:
 
         if (const auto* t = sfEvent->getIf<sf::Event::TextEntered>()) {
             event.type = TextEntered;
-            event.unicode = (t->unicode < 128) ? static_cast<char>(t->unicode) : '?';
+            event.unicode = t->unicode;
             return true;
         }
 
