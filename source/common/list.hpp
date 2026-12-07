@@ -25,7 +25,7 @@ public:
     bool operator==(const Listiterator& l2) { return current == l2.current; }
     bool operator!=(const Listiterator& l2) { return current != l2.current; }
     Listiterator<T>& operator=(const Listiterator& l2) { current = l2.current; return *this; }
-    Listiterator<T>& operator++() { current = current->next; return *this; }
+    Listiterator<T>& operator++() { current = current->next.get(); return *this; }
 
     friend class List<T>;
 };
