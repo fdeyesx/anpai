@@ -36,31 +36,33 @@ public:
 template <typename T>
 class Array {
 protected:
-    int size = 0; int capacity = 10; T* data;
+    int size = 0; int capacity = 10; 
+    std::unique_ptr<T[]> data;
 
     void resize() {
         capacity *= 2;
-        T* tmp = new T[capacity];
-        for (int i = 0; i < size; i++) tmp[i] = data[i];
-        delete[] data; data = tmp;
+        auto tmp = std::make_unique<T[]>(capacity);
+        for (int i = 0; i < size; i++) tmp[i] = std::move(data[i]);
+        data = std::move(tmp);
     }
 
     void merge(int left, int right, int mid) {
         int n1 = mid - left + 1; int n2 = right - mid;
-        T* t1 = new T[n1]; T* t2 = new T[n2];
+        auto t1 = std::make_unique<T[]>(n1);
+        auto t2 = std::make_unique<T[]>(n2);
 
-        Arrayiterator<T> array_l; array_l.current = data + left;
-        Arrayiterator<T> array_r; array_r.current = data + mid + 1;
+        Arrayiterator<T> array_l; array_l.current = data.get() + left;
+        Arrayiterator<T> array_r; array_r.current = data.get() + mid + 1;
 
-        Arrayiterator<T> t1_i; t1_i.current = t1;
-        Arrayiterator<T> t2_i; t2_i.current = t2;
+        Arrayiterator<T> t1_i; t1_i.current = t1.get();
+        Arrayiterator<T> t2_i; t2_i.current = t2.get();
 
         for (int i = 0; i < n1; i++) t1[i] = array_l[i];
         for (int i = 0; i < n2; i++) t2[i] = array_r[i];
 
-        t1_i.current = t1; t2_i.current = t2;
+        t1_i.current = t1.get(); t2_i.current = t2.get();
         Arrayiterator<T> t1_end = t1_i + n1; Arrayiterator<T> t2_end = t2_i + n2;
-        Arrayiterator<T> res_it; res_it.current = data + left;
+        Arrayiterator<T> res_it; res_it.current = data.get() + left;
 
         while (t1_i < t1_end && t2_i < t2_end) {
             if (*t1_i <= *t2_i) {
@@ -82,8 +84,6 @@ protected:
             *res_it = *t2_i;
             ++t2_i; ++res_it;
         }
-
-        delete[]t1; delete[]t2;
     }
 
     void merge_sort(int left, int right) {
@@ -95,18 +95,18 @@ protected:
 
 public:
     using iterator = Arrayiterator<T>;
-    Array() { data = new T[capacity]; }
-    virtual ~Array() { delete[] data; }
+    Array() { data = std::make_unique<T[]>(capacity); }
+    virtual ~Array() = default;
 
     Arrayiterator<T> begin() {
         Arrayiterator<T> it; 
-        it.current = data; 
+        it.current = data.get(); 
         it.size = size; 
         return it; 
     }
     Arrayiterator<T> end() { 
         Arrayiterator<T> it; 
-        it.current = data + size;
+        it.current = data.get() + size;
         it.size = size;
         return it; 
     }
@@ -114,32 +114,28 @@ public:
     Array(const Array& arr){
         size = arr.size;
         capacity = arr.capacity;
-        data = new T[capacity];
+        data = std::make_unique<T[]>(capacity);
         for (int i = 0;i<size;i++) data[i] = arr.data[i];
     }
 
     Array(Array&& arr){
         size = arr.size;
         capacity = arr.capacity;
-        data = arr.data;
+        data = std::move(arr.data);
 
         arr.size = 0;
         arr.capacity = 0;
-        arr.data = nullptr;
     }
 
-    Array& operator=(Array&& arr) noexcept {
+    Array& operator=(Array&& arr) {
         if (this == &arr) return *this;
-
-        delete[] data; 
 
         size = arr.size;
         capacity = arr.capacity;
-        data = arr.data;
-
+        data = std::move(arr.data);
+        
         arr.size = 0;
         arr.capacity = 0;
-        arr.data = nullptr;
 
         return *this;
     }
@@ -149,18 +145,15 @@ public:
 
     Array& operator=(const Array& arr) {
         if (this == &arr) throw SelfAssignment();
-
         
         int new_capacity = (arr.capacity > arr.size) ? arr.capacity : arr.size;
-        T* newdata = new T[new_capacity];
+        auto newdata = std::make_unique<T[]>(new_capacity);
 
         for (int i = 0; i < arr.size; i++) {
             newdata[i] = arr.data[i];
         }
         
-        delete[] data;
-
-        data = newdata;
+        data = std::move(newdata);
         size = arr.size;
         capacity = new_capacity;
 
@@ -168,26 +161,26 @@ public:
     }
 
     T pop_back() {
-        return size == 0 ? throw EmptyContainer() : data[--size];
+        return size == 0 ? throw EmptyContainer() : std::move(data[--size]);
     }
 
     T pop_front() {
         if (size == 0) throw EmptyContainer();
-        T val = data[0];
-        for (int i = 0; i+1 < size; i++) data[i] = data[i + 1];
+        T val = std::move(data[0]);
+        for (int i = 0; i+1 < size; i++) data[i] = std::move(data[i + 1]);
         size--;
         return val;
     }
 
     virtual void push_back(T value) {
         if (size == capacity) resize();
-        data[size++] = value;
+        data[size++] = std::move(value);
     }
 
     virtual void push_front(T value) {
         if (size == capacity) resize();
-        for (int i = size; i > 0; --i) data[i] = data[i - 1];
-        data[0] = value; size++;
+        for (int i = size; i > 0; --i) data[i] = std::move(data[i - 1]);
+        data[0] = std::move(value); size++;
     }
 
     void clear() {
