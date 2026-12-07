@@ -1,5 +1,6 @@
 #pragma once
 #include <iostream>
+#include <memory>
 #include "errors.hpp"
 
 template <typename T>
@@ -7,7 +8,9 @@ class List;
 
 template <typename T>
 struct Node {
-    T value; Node* next; Node* prev;
+    T value; 
+    std::unique_ptr<Node<T>> next; 
+    Node<T>* prev;
 
     Node(const T& val, Node<T>* n = nullptr, Node<T>* p = nullptr) :value(val), next(n), prev(p) {}
 };
@@ -30,7 +33,9 @@ public:
 template <typename T>
 class List {
 protected:
-    Node<T>* head; Node<T>* end; int count;
+    std::shared_ptr<Node<T>> head; 
+    Node<T>* end; 
+    int count;
 
 public:
     List() { head = nullptr; end = nullptr; count = 0; }
@@ -41,13 +46,13 @@ public:
         }
     }
 
-    virtual ~List() { clear(); }
+    virtual ~List() = default;
 
     List(const List& list) {
         if (list.head == nullptr) throw EmptyContainer();
         head = nullptr; end = nullptr;
         count = 0;
-        Node<T>* copy = list.head;
+        auto copy = list.head.get();
         while (copy != nullptr) {
             push_back(copy->value);
             copy = copy->next;
@@ -55,11 +60,10 @@ public:
     }
 
     List(List&& list){
-        head = list.head;
+        head = std::move(list.head);
         end = list.end;
         count = list.count;
 
-        list.head = nullptr;
         list.end = nullptr;
         list.count = 0;
     }
@@ -69,50 +73,48 @@ public:
     const List& operator= (const List& list) {
         if (this == &list) throw SelfAssignment();
 
-        List<T> tmp(list); clear();
-        head = tmp.head;
-        end = tmp.end;
-        count = tmp.count;
-        tmp.head = nullptr;
-        tmp.end = nullptr;
-        tmp.count = 0;
+        List<T> tmp(list);
+        *this = std::move(tmp);
         return *this;
     }
 
     List& operator=(List&& list){
         if (this == &list) return *this;
-        clear();
+        head.reset();
 
-        head = list.head;
+        head = std::move(list.head);
         end = list.end;
         count = list.count;
-        list.head = nullptr;
+        
         list.end = nullptr;
         list.count = 0;
         return *this;
     }
 
     void push_front(T value) {
-        Node<T>* node = new Node<T>(value, head, nullptr);
-        node->value = value;
-        node->prev = nullptr;
-        node->next = head;
-
-        if (head != nullptr) head->prev = node;
-        else end = node;
-        head = node;
+        auto node = std::make_unique<Node<T>>(value);
+        node->next = std::move(head);
+        if(node->next){
+            node->next->prev = node.get();
+        } else {
+            end = node.get();
+        }
+        
+        head = std::move(node);
         count++;
     }
 
     void push_back(T value) {
-        Node<T>* node = new Node<T>(value, head, nullptr);
-        node->value = value;
+        auto node = std::make_unique<Node<T>>(value);
         node->prev = end;
-        node->next = nullptr;
 
-        if (end != nullptr) end->next = node;
-        else head = node;
-        end = node;
+        if (end != nullptr){
+            end->next = std::move(node);
+            end = end->next.get();
+        } else {
+            head = std::move(node);
+            end = head.get();
+        }
         count++;
     }
 
@@ -129,27 +131,31 @@ public:
     T pop_front() {
         if (head == nullptr) throw EmptyContainer();
         T value = head->value;
-        Node<T>* tmp = head;
-        head = head->next;
+        head = std::move(head->next);
         if (head != nullptr) head->prev = nullptr;
         else end = nullptr;
-        delete tmp; count--;
+        count--;
         return value;
     }
 
     T pop_back() {
         if (end == nullptr) throw EmptyContainer();
         T value = end->value;
-        Node<T>* tmp = end;
-        end = end->prev;
-        if (end != nullptr) end->next = nullptr;
-        else head = nullptr;
-        delete tmp; count--;
+
+        if (end->prev != nullptr){
+            auto new_end = end->prev;
+            new_end->next.reset();
+            end = new_end;
+        } else {
+            head.reset();
+            end = nullptr;
+        }
+        count--;
         return value;
     }
 
     friend std::ostream& operator<< (std::ostream& out, List& list) {
-        Node<T>* cur = list.head;
+        auto cur = list.head.get;
         while (cur != nullptr) {
             out << cur->value << " -> ";
             cur = cur->next;
@@ -159,45 +165,41 @@ public:
     }
 
     void clear() {
-        while (head != nullptr) {
-            Node<T>* tmp = head;
-            head = head->next;
-            delete tmp;
-        }
+        head.reset();
         end = nullptr;
         count = 0;
     }
 
     int getsize() const { return count; }
-    Listiterator<T> begin() { Listiterator<T> it; it.current = head; return it; }
+    Listiterator<T> begin() { Listiterator<T> it; it.current = head.get(); return it; }
     Listiterator<T> end_it() { Listiterator<T> it; it.current = nullptr; return it; }
 
     bool remove(T value) {
-        Node<T>* cur = head;
+        auto cur = head.get();
         bool result = false;
         while (cur != nullptr && result == false) {
             if (cur->value == value && result == false) {
-                if (cur->prev) cur->prev->next = cur->next;
-                else head = cur->next;
-
-                if (cur->next) cur->next->prev = cur->prev;
-                else end = cur->prev;
-
-                Node<T>* nextNode = cur->next;
-                delete cur;
+                if(cur->prev){
+                    cur->prev->next = std::move(cur->next);
+                    if (cur->prev->next) cur->prev->next->prev = cur->prev;
+                    else end = cur->prev;
+                } else {
+                    head =  std::move(cur->next);
+                    if (head) head->prev = nullptr;
+                    else end = nullptr;
+                }
                 count--;
-                cur = nextNode;
                 result = true;
             }
             else {
-                cur = cur->next;
+                cur = cur->next.get();
             }
         }
         return result;
     }
 
     void moveUp(T value) {
-        Node<T>* cur = head;
+        auto cur = head.get();
         int flag = 0;
         while (cur != nullptr && flag == 0) {
             if (cur->value == value && flag == 0) {
@@ -208,12 +210,12 @@ public:
                 }
                 flag = 1;
             }
-            cur = cur->next;
+            cur = cur->next.get();
         }
     }
 
     void moveDown(T value) {
-        Node<T>* cur = head;
+        auto cur = head;
         int flag = 0;
         while (cur != nullptr && flag == 0) {
             if (cur->value == value && flag == 0) {
@@ -224,7 +226,7 @@ public:
                 }
                 flag = 1;
             }
-            cur = cur->next;
+            cur = cur->next.get();
         }
     }
 };
