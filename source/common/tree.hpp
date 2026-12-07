@@ -9,61 +9,55 @@ class Tree {
 protected:
 	struct Node {
 		T value;
-		Array<Node*> children;
+		Array<std::unique_ptr<Node>> children;
 
 		Node(T val) { value = val; }
 	};
 
-	Node* root;
+	std::unique_ptr<Node> root;
 
 public:
 	Tree() { root = nullptr; }
-	virtual ~Tree() { clear(root); }
+	virtual ~Tree() = default;
 
 	Tree(const Tree& other) {
-        root = copyNode(other.root);
+        root = copyNode(other.root.get());
     }
 
 	Tree(Tree&& other) {
-        root = other.root;
-        other.root = nullptr; 
+        root = std::move(other.root.get());
     }
 
 	Tree& operator=(const Tree& other) {
-        if (this == &other) return *this; 
-
-        clearNode(root);
-        root = copyNode(other.root);
+        if (this == &other) return *this;
+		root = copyNode(other.root.get());
         
         return *this;
     }
 
 	Tree& operator=(Tree&& other) {
         if (this == &other) return *this;
-
-        clearNode(root);
-        root = other.root;
-        other.root = nullptr;
-        
+        root = std::move(other.root);
+    
         return *this;
     }
 
 	Node* addChild(T parentValue, T childvalue) {
 		if (root == nullptr) {
-			root = new Node(parentValue);
+			root = std::make_unique<Node>(parentValue);
 		}
 
 		Node* parent = findNode(root, parentValue);
 		if (parent == nullptr) return nullptr;
 
-		Node* node = new Node(childvalue);
-		parent->children.push_back(node);
-		return node;
+		auto node = std::make_unique<Node>(childValue);
+		parent->children.push_back(std::move(node.get());
+		return node.get();
 	}
 
 	Node* addRootNode(T value) {
-		if (root == nullptr) root = new Node(value);
-		return root;
+		if (root == nullptr) root = std::make_unique<Node>(value);
+		return root.get();
 	}
 
 	Node* findNode(Node* node, T value) {
@@ -71,7 +65,7 @@ public:
 		if (node->value == value) return node;
 
 		for (int i = 0; i < node->children.getsize(); i++) {
-			Node* found = findNode(node->children[i], value);
+			Node* found = findNode(node->children[i].get(), value);
 			if (found) return found;
 		}
 		return nullptr;
@@ -84,44 +78,39 @@ public:
 			if (node->children[i]->value == value) return node;
 		}
 		for (int i = 0; i < node->children.getsize(); i++) {
-			Node* found = findParent(node->children[i], value);
+			Node* found = findParent(node->children[i].get(), value);
 			if (found) return found;
 		}
 		return nullptr;
 	}
 
 	bool contains(T value) {
-		return findNode(root, value) != nullptr;
+		return findNode(root.get(), value) != nullptr;
 	}
 
-	Node* getRoot() const { return root; }
+	Node* getRoot() const { return root.get(); }
 
 	void clear(Node* node) {
-		if (node == nullptr) return;
-		for (int i = 0; i < node->children.getsize(); ++i) {
-			clear(node->children[i]);
-		}
-		delete node;
+		root.reset();
 	}
 
 	bool remove(T value) {
 		if (root == nullptr) return false;
 
 		if (root->value == value) {
-			clear(root); root = nullptr;
+			root.reset();
 			return true;
 		}
 
-		Node* parent = findParent(root, value);
+		Node* parent = findParent(root.get(), value);
 		if (parent == nullptr) return false;
 
 		bool result = false;
 
 		for (int i = 0; i < parent->children.getsize() && result == false; i++) {
 			if (parent->children[i]->value == value) {
-				clear(parent->children[i]);
 				for (int j = i; j < parent->children.getsize() - 1; j++) {
-					parent->children[j] = parent->children[j + 1];
+					parent->children[j] = std::move(parent->children[j+1]);
 				}
 				parent->children.pop_back();
 				result = true;
@@ -137,8 +126,7 @@ public:
     }
 
 	Node* cloneNode(Node* node) {
-    	if (node == nullptr) return nullptr;
-		return new Node(*node);
+    	return copyNode(node).release();
 	}
 
 	friend class FileStorage;
@@ -158,17 +146,17 @@ private:
 		}
 
 		for (int i = 0; i < node->children.getsize(); ++i) {
-            countDue(node->children[i], today, total, done);
+            countDue(node->children[i].get(), today, total, done);
         }
 	}
 
-	Node* copyNode(Node* node){
+	std::unique_ptr<Node> copyNode(const Node* node){
 		if (node == nullptr) return nullptr;
 
-		Node* newNode = new Node(node->value);
+		auto newNode = std::make_unique<Node>(node->value);
 
         for (int i = 0; i < node->children.getsize(); ++i) {
-            newNode->children.push_back(copyNode(node->children[i]));
+            newNode->children.push_back(copyNode(node->children[i].get()));
         }
 
         return newNode;
