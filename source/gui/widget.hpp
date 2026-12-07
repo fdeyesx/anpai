@@ -4,6 +4,7 @@
 #include <SFML/Graphics.hpp>
 #include "common/vector.hpp"
 #include "common/types.hpp"
+#include "common/event_dispatcher.hpp"
 
 #define FSIZE 2
 #define POINT_COUNT 20
@@ -120,12 +121,10 @@ public:
 		shape.setSize(sf::Vector2f(size.x, size.y));
 		shape.setFillColor(sf::Color(244, 240, 234));
 		target.draw(shape);
-
-		//drawtext
 	}
 };
 
-class PillButton : public widget {
+class PillButton : public widget, public events::EventDispatcher<events::ClickEvent> {
 private:
 	std::string label;
 	Color fill = Color(244, 240, 234);

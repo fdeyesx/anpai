@@ -15,10 +15,10 @@ private:
 	Database db;
 	SceneManager manager;
 
-	MainScene mainScene;
-	TasksScene tasksScene;
-	SessionScene sessionScene;
-	StatsScene statsScene;
+	//MainScene mainScene;
+	//TasksScene tasksScene;
+	//SessionScene sessionScene;
+	//StatsScene statsScene;
 	//SettingsScene settingsScene;
 
 	NavigationBar rail;
@@ -53,7 +53,7 @@ private:
     }
 
 public:
-	App() : render(1280, 720, "Get Things Done"), rail(4), mainScene(db), tasksScene(db), sessionScene(db), statsScene(db) {}
+	App() : render(1280, 720, "Get Things Done"), rail(4) {}
 	~App() {}
 	int run(){
         loadFonts();
@@ -67,10 +67,10 @@ public:
 
         //buildMainScene();
 
-        manager.addScene(&mainScene);
-        manager.addScene(&tasksScene);
-        manager.addScene(&sessionScene);
-        manager.addScene(&statsScene);
+        manager.addScene(std::make_unique<MainScene>(db));
+        manager.addScene(std::make_unique<TasksScene>(db));
+        manager.addScene(std::make_unique<SessionScene>(db));
+        manager.addScene(std::make_unique<StatsScene>(db));
 
         manager.setScreen(winSize(render));
 
@@ -80,7 +80,9 @@ public:
         rail.setSize(Vec2(L.dx(30.f), L.dy(56.f)));
         rail.setSelected(0);
 
-        mainScene.setRail(&rail);
+        auto mainPtr = std::make_unique<MainScene>(db);
+        mainPtr->setRail(&rail);
+        manager.addScene(std::move(mainPtr));
 
         int lastRail = 0;
         int flag = 0;

@@ -154,7 +154,7 @@ private:
 		if (!node) return nullptr;
 		if (node->value.id() == id) return &(node->value);
 		for (int i = 0; i < node->children.getsize(); ++i) {
-			Task* found = findByIdFrom(node->children[i], id);
+			Task* found = findByIdFrom(node->children[i].get(), id);
 			if (found) return found;
 		}
 		return nullptr;
@@ -164,7 +164,7 @@ private:
 		if (!node) return 0;
 		int count = 1;
 		for (int i = 0; i < node->children.getsize(); i++) {
-			count += countNodes(node->children[i]);
+			count += countNodes(node->children[i].get());
 		}
 		return count;
 	}
@@ -173,7 +173,7 @@ private:
 		if (!node) return 0;
 		int count = node->value.isDone() ? 1 : 0;
 		for (int i = 0; i < node->children.getsize(); ++i) {
-			count += countDone(node->children[i]);
+			count += countDone(node->children[i].get());
 		}
 		return count;
 	}

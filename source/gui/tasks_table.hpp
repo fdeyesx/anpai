@@ -108,7 +108,7 @@ public:
 		if (root == nullptr) return;
         if(root->value.id()==0){
             for (int i = 0; i < root->children.getsize(); ++i) {
-				collect(root->children[i], 0);
+				collect(root->children[i].get(), 0);
 			}
         } else collect(root,0);
     }
