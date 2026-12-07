@@ -92,6 +92,8 @@ public:
 
     int getSelectedId() const { return selectedId; }
 
+	void select(int id) { selectedId = id; }
+
     Task* selectedTask() {
 		for (int i = 0; i < rows.getsize(); ++i) {
 			if (rows[i].task->id() == selectedId) return rows[i].task;

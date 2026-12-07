@@ -126,6 +126,16 @@ public:
 
 		return cat->tasks.removeTask(*t);
 	}
+
+	bool renameTask(int id, const std::string& title) {
+		if (title.empty()) throw InvalidTask();
+
+		Task* t = findTask(id);
+		if (t == nullptr) return false;
+
+		t->setTitle(title);
+		return true;
+	}
 };
 
 class CategoryService {

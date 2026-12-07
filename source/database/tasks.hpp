@@ -95,6 +95,10 @@ public:
 		deadline = d;
 	}
 
+	void setTitle(const std::string& t) { 
+		title = t; 
+	}
+
 	friend class FileStorage;
 };
 

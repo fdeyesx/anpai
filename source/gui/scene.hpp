@@ -289,6 +289,12 @@ private:
     PillButton* upButton = nullptr;
     PillButton* downButton = nullptr;
 
+	PillButton* priorityButton = nullptr;
+	PillButton* deadlineButton = nullptr;
+	PillButton* renameTaskButton = nullptr;
+	PillButton* removeTaskButton = nullptr;
+
+	int deadlineStep = 0;
 	int currentCategoryId = 0;
 
     void pickFirstCategory() {
@@ -361,6 +367,22 @@ public:
 			auto db_btn = std::make_unique<PillButton>("v", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
 			downButton = db_btn.get();
 			addWidget(std::move(db_btn));
+
+			auto pb = std::make_unique<PillButton>("priority", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
+			priorityButton = pb.get();
+			addWidget(std::move(pb));
+
+			auto dlb = std::make_unique<PillButton>("deadline", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
+			deadlineButton = dlb.get();
+			addWidget(std::move(dlb));
+
+			auto rtb = std::make_unique<PillButton>("rename", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
+			renameTaskButton = rtb.get();
+			addWidget(std::move(rtb));
+
+			auto rmb = std::make_unique<PillButton>("delete", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
+			removeTaskButton = rmb.get();
+			addWidget(std::move(rmb));
 		}
 
 	void onResize(Vec2 size) override {
@@ -382,14 +404,14 @@ public:
 		table->setPosition(Vec2(L.dx(316.f), L.dy(96.f)));
 		table->setSize(Vec2(L.dx(608.f), L.dy(420.f)));
 
-		titleInput->setPosition(Vec2(L.dx(316.f), L.dy(540.f)));
-		titleInput->setSize(Vec2(L.dx(460.f), L.dy(32.f)));
+		titleInput->setPosition(Vec2(L.dx(316.f), L.dy(520.f)));
+		titleInput->setSize(Vec2(L.dx(460.f), L.dy(30.f)));
 
-		addTaskButton->setPosition(Vec2(L.dx(316.f), L.dy(588.f)));
-		addTaskButton->setSize(Vec2(L.dx(150.f), L.dy(32.f)));
+		addTaskButton->setPosition(Vec2(L.dx(316.f), L.dy(556.f)));
+		addTaskButton->setSize(Vec2(L.dx(150.f), L.dy(30.f)));
 
-		addSubtaskButton->setPosition(Vec2(L.dx(476.f), L.dy(588.f)));
-		addSubtaskButton->setSize(Vec2(L.dx(150.f), L.dy(32.f)));
+		addSubtaskButton->setPosition(Vec2(L.dx(476.f), L.dy(556.f)));
+		addSubtaskButton->setSize(Vec2(L.dx(150.f), L.dy(30.f)));
 
 		addCategoryButton->setPosition(Vec2(L.dx(52.f), L.dy(530.f)));
 		addCategoryButton->setSize(Vec2(L.dx(42.f), L.dy(26.f)));
@@ -401,6 +423,18 @@ public:
 		upButton->setSize(Vec2(L.dx(42.f), L.dy(26.f)));
 		downButton->setPosition(Vec2(L.dx(236.f), L.dy(530.f)));
 		downButton->setSize(Vec2(L.dx(42.f), L.dy(26.f)));
+
+		const float actionY = 594.f;
+		const float actionW = 110.f;
+		const float actionH = 28.f;
+		priorityButton->setPosition(Vec2(L.dx(316.f), L.dy(actionY)));
+		priorityButton->setSize(Vec2(L.dx(actionW), L.dy(actionH)));
+		deadlineButton->setPosition(Vec2(L.dx(436.f), L.dy(actionY)));
+		deadlineButton->setSize(Vec2(L.dx(actionW), L.dy(actionH)));
+		renameTaskButton->setPosition(Vec2(L.dx(556.f), L.dy(actionY)));
+		renameTaskButton->setSize(Vec2(L.dx(actionW), L.dy(actionH)));
+		removeTaskButton->setPosition(Vec2(L.dx(676.f), L.dy(actionY)));
+		removeTaskButton->setSize(Vec2(L.dx(actionW), L.dy(actionH)));
 	}
 
 	void onEnter() override { 
@@ -481,6 +515,45 @@ public:
 		}
 
 		Category* current = categoryService.find(currentCategoryId);
+
+		Task* selected = table->selectedTask();
+
+		if (priorityButton->takeClick() && selected != nullptr) {
+			Priority next = high;
+			if (selected->getPriority() == high) next = medium;
+			else if (selected->getPriority() == medium) next = low;
+			taskService.setPriority(selected->id(), next);
+			syncWithSelection();
+			table->select(selected->id());
+		}
+
+		if (deadlineButton->takeClick() && selected != nullptr) {
+			deadlineStep = (deadlineStep + 1) % 5;
+			int offset = 0;
+			if (deadlineStep == 1) offset = 0;
+			else if (deadlineStep == 2) offset = 1;
+			else if (deadlineStep == 3) offset = 3;
+			else if (deadlineStep == 4) offset = 7;
+
+			if (deadlineStep == 0) taskService.setDeadline(selected->id(), Date());
+			else taskService.setDeadline(selected->id(), addDays(todayDate(), offset));
+
+			syncWithSelection();
+			table->select(selected->id());
+		}
+
+		if (renameTaskButton->takeClick() && selected != nullptr && !titleInput->getText().empty()) {
+			taskService.renameTask(selected->id(), titleInput->getText());
+			titleInput->clear();
+			syncWithSelection();
+			table->select(selected->id());
+		}
+
+		if (removeTaskButton->takeClick() && selected != nullptr) {
+			taskService.removeTask(selected->id());
+			syncWithSelection();
+		}
+
 		ring->setRatio(current != nullptr ? current->progres() : 0.0);
     }
 

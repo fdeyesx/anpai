@@ -51,8 +51,9 @@ public:
 		if (parent == nullptr) return nullptr;
 
 		auto node = std::make_unique<Node>(childvalue);
+		Node* raw = node.get();
 		parent->children.push_back(std::move(node));
-		return node.get();
+		return raw;
 	}
 
 	Node* addRootNode(T value) {
