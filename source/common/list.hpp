@@ -12,7 +12,7 @@ struct Node {
     std::unique_ptr<Node<T>> next; 
     Node<T>* prev;
 
-    Node(const T& val, Node<T>* n = nullptr, Node<T>* p = nullptr) :value(val), next(n), prev(p) {}
+    Node(const T& val) :value(val), next(nullptr), prev(nullptr) {}
 };
 
 template <typename T>
