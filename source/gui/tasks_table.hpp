@@ -36,7 +36,7 @@ private:
 		}
 
         for (int i = 0; i < node->children.getsize(); ++i) {
-			collect(node->children[i], depth + 1);
+			collect(node->children[i].get(), depth + 1);
 		}
     }
 

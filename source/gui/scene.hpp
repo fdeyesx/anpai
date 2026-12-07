@@ -137,14 +137,6 @@ private:
 public:
 	MainScene(Database& db)
 		: database(db), stats(db.sessions) {
-			auto startBtnPtr = std::make_unique<PillButton>("start a session", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
-			startSessionButton = startBtnPtr.get();
-        	addWidget(std::move(startBtnPtr));
-
-			auto bgBtnPtr = std::make_unique<PillButton>("change a background", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
-        	backgroundButton = bgBtnPtr.get();
-        	addWidget(std::move(bgBtnPtr)); 
-
 			auto bannerPtr = std::make_unique<BackgroundBanner>();
 			banner = bannerPtr.get();
 			banner->setTitle("get things done");
@@ -165,6 +157,20 @@ public:
 			auto ringPtr = std::make_unique<ProgressRing>();
 			dayRing = ringPtr.get();
 			addWidget(std::move(ringPtr));
+
+			auto startBtnPtr = std::make_unique<PillButton>("start a session", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
+			startSessionButton = startBtnPtr.get();
+			addWidget(std::move(startBtnPtr));
+
+			auto bgBtnPtr = std::make_unique<PillButton>("change a background", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
+			backgroundButton = bgBtnPtr.get();
+			addWidget(std::move(bgBtnPtr));
+
+		backgroundButton->subscribe([this](const events::ClickEvent& e) {
+			std::cout << "[click] background button at " << e.x << "," << e.y << std::endl;
+			backgroundIndex = (backgroundIndex + 1) % BGC;
+			applyBackground();
+		});
 	}
 
 	void onResize(Vec2 size) override {

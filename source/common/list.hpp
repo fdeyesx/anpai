@@ -215,7 +215,7 @@ public:
     }
 
     void moveDown(T value) {
-        auto cur = head;
+        Node<T>* cur = head.get();
         int flag = 0;
         while (cur != nullptr && flag == 0) {
             if (cur->value == value && flag == 0) {

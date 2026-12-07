@@ -13,11 +13,17 @@ class Fonts {
 private:
 	sf::Font fonts_[FSIZE];
 	bool loaded_[2] = {false, false};
-	static Fonts* instance_;
+	static std::unique_ptr<Fonts> instance_;
 public:
-	Fonts() { instance_ = this; }
+	Fonts() = default;
+	~Fonts() = default;
 
-		void load(const std::string& displayPath, const std::string& bodyPath) {
+	static Fonts& instance() {
+        if (!instance_) instance_ = std::make_unique<Fonts>();
+        return *instance_;
+    }
+
+	void load(const std::string& displayPath, const std::string& bodyPath) {
 		loaded_[0] = fonts_[0].openFromFile(displayPath);
 		loaded_[1] = fonts_[1].openFromFile(bodyPath);
 		if (!loaded_[0] || !loaded_[1]) throw FontLoadFailed();
@@ -25,11 +31,12 @@ public:
 	
 	static sf::Font& getFont(FontId id) {
 		int index = (id == Display) ? 0 : 1;
-		return instance_->fonts_[instance_->loaded_[index] ? index : 0];
+		Fonts& inst = instance();
+		return inst.fonts_[inst.loaded_[index] ? index : 0];
 	}
 };
 
-inline Fonts* Fonts::instance_ = nullptr;
+inline std::unique_ptr<Fonts> Fonts::instance_ = nullptr;
 
 class widget {
 protected:
@@ -154,7 +161,11 @@ public:
 			hovered = contains(e.mouse);
 		}
 		else if (e.type == MousePressed && e.button == MouseButton::Left) {
-			if (contains(e.mouse)) clicked = true;
+			if (contains(e.mouse)){
+				clicked = true;
+				events::ClickEvent event(static_cast<int>(e.mouse.x), static_cast<int>(e.mouse.y));
+				dispatch(event);
+			} 
 		}
 		return false;
 	}

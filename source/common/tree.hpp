@@ -47,11 +47,11 @@ public:
 			root = std::make_unique<Node>(parentValue);
 		}
 
-		Node* parent = findNode(root, parentValue);
+		Node* parent = findNode(root.get(), parentValue);
 		if (parent == nullptr) return nullptr;
 
-		auto node = std::make_unique<Node>(childValue);
-		parent->children.push_back(std::move(node.get());
+		auto node = std::make_unique<Node>(childvalue);
+		parent->children.push_back(std::move(node));
 		return node.get();
 	}
 

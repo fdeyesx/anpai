@@ -44,12 +44,11 @@ private:
 
 	void loadFonts(){
         try{
-            fonts.load("assets/fonts/display.ttf", "assets/fonts/body.ttf");
-		    return;
+            Fonts::instance().load("assets/fonts/display.ttf", "assets/fonts/body.ttf");
         } catch (const errors& e){
             std::cout << "assets/fonts is empty\n";
+            Fonts::instance().load("C:/Windows/Fonts/georgia.ttf", "C:/Windows/Fonts/segoeui.ttf");
         }
-        fonts.load("C:/Windows/Fonts/georgia.ttf", "C:/Windows/Fonts/segoeui.ttf");
     }
 
 public:
@@ -67,7 +66,10 @@ public:
 
         //buildMainScene();
 
-        manager.addScene(std::make_unique<MainScene>(db));
+        auto mainPtr = std::make_unique<MainScene>(db);
+        mainPtr->setRail(&rail);
+        manager.addScene(std::move(mainPtr));
+
         manager.addScene(std::make_unique<TasksScene>(db));
         manager.addScene(std::make_unique<SessionScene>(db));
         manager.addScene(std::make_unique<StatsScene>(db));
@@ -80,10 +82,6 @@ public:
         rail.setSize(Vec2(L.dx(30.f), L.dy(56.f)));
         rail.setSelected(0);
 
-        auto mainPtr = std::make_unique<MainScene>(db);
-        mainPtr->setRail(&rail);
-        manager.addScene(std::move(mainPtr));
-
         int lastRail = 0;
         int flag = 0;
         int frame = 0;
@@ -93,6 +91,7 @@ public:
             Event e;
             while (render.pollEvent(e) && flag == 0) {
                 if (e.type == Closed) { render.close(); flag = 1; }
+                if (e.type == KeyPressed) events::Keyboard::instance().pressKey(0, (int)e.key);
                 if (e.type == KeyPressed && e.key == Escape) { render.close(); flag = 1; }
 
                 if (e.type == Resized) {
