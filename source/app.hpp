@@ -78,8 +78,8 @@ public:
 
         Layout L;
         L.setSize(winSize(render).x, winSize(render).y);
-        rail.setPosition(Vec2(L.dx(960.f), L.dy(260.f)));
-        rail.setSize(Vec2(L.dx(30.f), L.dy(56.f)));
+        rail.setPosition(Vec2(L.dx(972.f), L.dy(250.f)));
+        rail.setSize(Vec2(L.dx(30.f), L.dy(130.f)));
         rail.setSelected(0);
 
         int lastRail = 0;

@@ -311,7 +311,8 @@ private:
 	int count = 5;
 	int selected = 0;
 
-	float getStep() const { return 14.f; }
+	float getStep() const { return 26.f; }
+	float getRadius() const { return 7.f; }
 public:
 	NavigationBar() = default;
 	NavigationBar(int c) : count(c) {}
@@ -342,13 +343,25 @@ public:
 
 		const sf::Color active(74, 59, 51);
 		const sf::Color inactive(182, 172, 163);
+		const float r = getRadius();
 
 		for (int i = 0; i < count; ++i) {
 			const bool isActive = (i == selected);
-			sf::RectangleShape dash(sf::Vector2f(isActive ? 16.f : 9.f, 3.f));
-			dash.setPosition(sf::Vector2f(pos.x, pos.y + i * getStep()));
-			dash.setFillColor(isActive ? active : inactive);
-			target.draw(dash);
+
+			sf::CircleShape dot(isActive ? r : r * 0.66f, 24);
+			dot.setOrigin(sf::Vector2f(dot.getRadius(), dot.getRadius()));
+			dot.setPosition(sf::Vector2f(pos.x + r, pos.y + r + i * getStep()));
+			dot.setFillColor(isActive ? active : inactive);
+			target.draw(dot);
+
+			if (isActive) {
+				sf::CircleShape ring(r + 3.f, 24);
+				ring.setOrigin(sf::Vector2f(ring.getRadius(), ring.getRadius()));
+				ring.setPosition(sf::Vector2f(pos.x + r, pos.y + r + i * getStep()));
+				ring.setFillColor(sf::Color::Transparent);
+				ring.setOutlineColor(sf::Color(217, 138, 146));
+				target.draw(ring);
+			}
 		}
 	}
 };
