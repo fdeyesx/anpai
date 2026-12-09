@@ -155,6 +155,7 @@ public:
 	}
 private:
 	Task* findByIdFrom(typename Tree<Task>::Node* node, int id) {
+		if (id <= 0) return nullptr; 
 		if (!node) return nullptr;
 		if (node->value.id() == id) return &(node->value);
 		for (int i = 0; i < node->children.getsize(); ++i) {

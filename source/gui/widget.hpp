@@ -510,3 +510,74 @@ public:
 		drawText(target, font, percent, Vec2(cx - w * 0.5f, cy - 8.f), 13, sf::Color(74, 59, 51));
 	}
 };
+
+class Scroller: public widget{ //Later
+private:
+	Array<std::unique_ptr<widget>> items;
+	float offsetY = 0.f;
+	float contentH = 0.f;
+	float gap = 10.f;
+
+	void offset(){
+		float max = (contentH > size.y) ? contentH - size.y : 0.f;
+		if (offsetY < 0.f) offsetY = 0.f;
+		if (offsetY > max) offsetY = max;
+	}
+
+	void relayout() {
+		float y = 0.f;
+		for (int i = 0; i < items.getsize(); ++i) {
+			items[i]->setPosition({ pos.x, pos.y + y - offsetY });
+			y += items[i]->getSize().y + gap;
+		}
+		contentH = y;
+		offset();
+	}
+public:
+	Scroller() = default;
+	~Scroller() = default;
+
+	void addItem(std::unique_ptr<widget> w) {
+		items.push_back(std::move(w));
+		relayout();
+	}
+
+	void scrollBy(float dy) {
+		offsetY += dy;
+		offset();
+		relayout();
+	}
+
+	bool handleEvent(const Event& e) override {
+		if (!contains(e.mouse)) return false;
+
+		for (int i = 0; i < items.getsize(); ++i) {
+			items[i]->handleEvent(e);
+		}
+		return false;
+	}
+
+	void draw(sf::RenderTarget& target) override {
+		if (!visible) return;
+		if (items.getsize() == 0) return;
+
+		relayout(); 
+		const sf::Vector2u ts = target.getSize();
+		sf::View view = target.getView();
+		view.setScissor(sf::FloatRect( { pos.x / ts.x, pos.y / ts.y }, { size.x / ts.x, size.y / ts.y }));
+		const sf::View old = target.getView();
+		target.setView(view);
+
+		for (int i = 0; i < items.getsize(); ++i) {
+			items[i]->draw(target);
+		}
+
+		target.setView(old);
+	}
+
+	void clear() {
+		items.clear();
+		offsetY = 0.f;
+		contentH = 0.f;
+	}
+};
