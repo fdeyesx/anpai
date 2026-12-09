@@ -353,18 +353,6 @@ public:
 	}
 };
 
-class Slider : public widget {
-private:
-	double value_ = 0.0, min_ = 0.0, max_ = 100.0;
-public:
-	Slider() = default;
-	~Slider() {};
-	
-	void draw(sf::RenderTarget& target) override {};
-	double value() const { return value_; }
-
-};
-
 class BarChart : public widget{
 private:
 	Array<double> values;
@@ -440,15 +428,6 @@ public:
 			drawText(target, body, text, Vec2(pos.x, pos.y - 18.f), 12, sf::Color(maxColor.r, maxColor.g, maxColor.b, maxColor.a));
 		}
 	}
-};
-
-struct ProgressBar {
-	double ratio;
-};
-
-struct TabBar {
-	Array<std::string> titles;
-	int active = 0;
 };
 
 class ProgressRing : public widget {

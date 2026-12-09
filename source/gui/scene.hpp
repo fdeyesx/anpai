@@ -9,6 +9,7 @@
 #include "crud/session_service.hpp"
 #include "database/stats.hpp"
 #include <memory>
+#include <sstream>
 
 #define BGC 3
 #define PC 4
@@ -293,7 +294,11 @@ private:
 	PillButton* deadlineButton = nullptr;
 	PillButton* renameTaskButton = nullptr;
 	PillButton* removeTaskButton = nullptr;
+	PillButton* setDeadlineButton = nullptr;
 
+	TextField* deadlineInput = nullptr;
+
+	int lastShownTaskId = -1;
 	int deadlineStep = 0;
 	int currentCategoryId = 0;
 
@@ -305,6 +310,23 @@ private:
 	void syncWithSelection() {
 		table->setCategory(categoryService.find(currentCategoryId));
 		categories->setSelectedId(currentCategoryId);
+	}
+
+	bool parseDateInput(const std::string& s, Date& out) const {
+		std::istringstream iss(s);
+		int d = 0, m = 0, y = 0;
+		char sep1 = 0, sep2 = 0;
+		iss >> d >> sep1 >> m >> sep2 >> y;
+
+		if (sep1 != sep2 || (sep1 != '/' && sep1 != '.' && sep1 != '-') || !iss.eof()) {
+			return false;
+		}
+
+		std::string rest;
+		if (iss >> rest) return false;
+
+		out = Date(d, m, y < 100 ? 2000 + y : y);
+		return out.isValid();
 	}
 public:
     TasksScene(Database& db)
@@ -339,6 +361,11 @@ public:
 			titleInput = ti.get();
 			titleInput->setPlaceholder("name of the category or task");
 			addWidget(std::move(ti));
+
+			auto di = std::make_unique<TextField>();
+			deadlineInput = di.get();
+			deadlineInput->setPlaceholder("dd/mm/yy");
+			addWidget(std::move(di));
 
 			auto atb = std::make_unique<PillButton>("+ task", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
 			addTaskButton = atb.get();
@@ -376,6 +403,10 @@ public:
 			deadlineButton = dlb.get();
 			addWidget(std::move(dlb));
 
+			auto sdb = std::make_unique<PillButton>("set date", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
+			setDeadlineButton = sdb.get();
+			addWidget(std::move(sdb));
+
 			auto rtb = std::make_unique<PillButton>("rename", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
 			renameTaskButton = rtb.get();
 			addWidget(std::move(rtb));
@@ -396,10 +427,10 @@ public:
 		rightPanel->setSize(Vec2(L.dx(640.f), L.dy(600.f)));
 
 		categories->setPosition(Vec2(L.dx(52.f), L.dy(96.f)));
-		categories->setSize(Vec2(L.dx(226.f), L.dy(340.f)));
+		categories->setSize(Vec2(L.dx(226.f), L.dy(320.f)));
 
-		ring->setPosition(Vec2(L.dx(60.f), L.dy(450.f)));
-		ring->setSize(Vec2(L.dx(64.f), L.dy(64.f)));
+		ring->setPosition(Vec2(L.dx(115.f), L.dy(452.f)));
+		ring->setSize(Vec2(L.dx(130.f), L.dy(130.f)));
 
 		table->setPosition(Vec2(L.dx(316.f), L.dy(96.f)));
 		table->setSize(Vec2(L.dx(608.f), L.dy(420.f)));
@@ -407,33 +438,42 @@ public:
 		titleInput->setPosition(Vec2(L.dx(316.f), L.dy(520.f)));
 		titleInput->setSize(Vec2(L.dx(460.f), L.dy(30.f)));
 
+		deadlineInput->setPosition(Vec2(L.dx(746.f), L.dy(520.f)));
+		deadlineInput->setSize(Vec2(L.dx(170.f), L.dy(30.f)));
+		deadlineInput->setPlaceholder("dd.mm.yyyy");
+
 		addTaskButton->setPosition(Vec2(L.dx(316.f), L.dy(556.f)));
 		addTaskButton->setSize(Vec2(L.dx(150.f), L.dy(30.f)));
 
 		addSubtaskButton->setPosition(Vec2(L.dx(476.f), L.dy(556.f)));
 		addSubtaskButton->setSize(Vec2(L.dx(150.f), L.dy(30.f)));
 
-		addCategoryButton->setPosition(Vec2(L.dx(52.f), L.dy(530.f)));
-		addCategoryButton->setSize(Vec2(L.dx(42.f), L.dy(26.f)));
-		removeCategoryButton->setPosition(Vec2(L.dx(98.f), L.dy(530.f)));
-		removeCategoryButton->setSize(Vec2(L.dx(42.f), L.dy(26.f)));
-		renameCategoryButton->setPosition(Vec2(L.dx(144.f), L.dy(530.f)));
-		renameCategoryButton->setSize(Vec2(L.dx(42.f), L.dy(26.f)));
-		upButton->setPosition(Vec2(L.dx(190.f), L.dy(530.f)));
-		upButton->setSize(Vec2(L.dx(42.f), L.dy(26.f)));
-		downButton->setPosition(Vec2(L.dx(236.f), L.dy(530.f)));
-		downButton->setSize(Vec2(L.dx(42.f), L.dy(26.f)));
+		const float btnY = 592.f;
+		const float btnH = 28.f;
+		addCategoryButton->setPosition(Vec2(L.dx(52.f),  L.dy(btnY)));
+		addCategoryButton->setSize(Vec2(L.dx(42.f), L.dy(btnH)));
+		removeCategoryButton->setPosition(Vec2(L.dx(98.f),  L.dy(btnY)));
+		removeCategoryButton->setSize(Vec2(L.dx(42.f), L.dy(btnH)));
+		renameCategoryButton->setPosition(Vec2(L.dx(144.f), L.dy(btnY)));
+		renameCategoryButton->setSize(Vec2(L.dx(42.f), L.dy(btnH)));
+		upButton->setPosition(Vec2(L.dx(190.f), L.dy(btnY)));
+		upButton->setSize(Vec2(L.dx(42.f), L.dy(btnH)));
+		downButton->setPosition(Vec2(L.dx(236.f), L.dy(btnY)));
+		downButton->setSize(Vec2(L.dx(42.f), L.dy(btnH)));
 
 		const float actionY = 594.f;
 		const float actionW = 110.f;
 		const float actionH = 28.f;
+		const float actionGap = 8.f;
 		priorityButton->setPosition(Vec2(L.dx(316.f), L.dy(actionY)));
 		priorityButton->setSize(Vec2(L.dx(actionW), L.dy(actionH)));
-		deadlineButton->setPosition(Vec2(L.dx(436.f), L.dy(actionY)));
+		deadlineButton->setPosition(Vec2(L.dx(316.f + actionW + actionGap), L.dy(actionY)));
 		deadlineButton->setSize(Vec2(L.dx(actionW), L.dy(actionH)));
-		renameTaskButton->setPosition(Vec2(L.dx(556.f), L.dy(actionY)));
+		setDeadlineButton->setPosition(Vec2(L.dx(316.f + 2 * (actionW + actionGap)), L.dy(actionY)));
+		setDeadlineButton->setSize(Vec2(L.dx(actionW), L.dy(actionH)));
+		renameTaskButton->setPosition(Vec2(L.dx(316.f + 3 * (actionW + actionGap)), L.dy(actionY)));
 		renameTaskButton->setSize(Vec2(L.dx(actionW), L.dy(actionH)));
-		removeTaskButton->setPosition(Vec2(L.dx(676.f), L.dy(actionY)));
+		removeTaskButton->setPosition(Vec2(L.dx(316.f + 4 * (actionW + actionGap)), L.dy(actionY)));
 		removeTaskButton->setSize(Vec2(L.dx(actionW), L.dy(actionH)));
 	}
 
@@ -523,23 +563,61 @@ public:
 			if (selected->getPriority() == high) next = medium;
 			else if (selected->getPriority() == medium) next = low;
 			taskService.setPriority(selected->id(), next);
-			syncWithSelection();
 			table->select(selected->id());
 		}
 
 		if (deadlineButton->takeClick() && selected != nullptr) {
-			deadlineStep = (deadlineStep + 1) % 5;
-			int offset = 0;
-			if (deadlineStep == 1) offset = 0;
-			else if (deadlineStep == 2) offset = 1;
-			else if (deadlineStep == 3) offset = 3;
-			else if (deadlineStep == 4) offset = 7;
+			Date today = todayDate();
+			Date current = selected->getDeadline();
 
-			if (deadlineStep == 0) taskService.setDeadline(selected->id(), Date());
-			else taskService.setDeadline(selected->id(), addDays(todayDate(), offset));
+			Date next;
+			if (current == today) next = addDays(today, 1);
+			else if (current == addDays(today, 1)) next = addDays(today, 3);
+			else if (current == addDays(today, 3)) next = addDays(today, 7);
+			else if (current == addDays(today, 7)) next = Date();
+			else next = today;
 
-			syncWithSelection();
+			taskService.setDeadline(selected->id(), next);
+			table->rebuild();
 			table->select(selected->id());
+		}
+
+		if (setDeadlineButton->takeClick()) {
+			if (selected == nullptr) {
+				std::cout << "сначала выберите задачу" << std::endl;
+			}
+			else {
+				Date d;
+				if (parseDateInput(deadlineInput->getText(), d)) {
+					taskService.setDeadline(selected->id(), d);
+					deadlineInput->clear();
+					table->rebuild();
+					table->select(selected->id());
+				}
+				else {
+					std::cout << "enter the date as dd/mm/yy" << std::endl;
+				}
+			}
+		}
+
+		if (deadlineInput->takeSubmit()) {
+			Task* selected = table->selectedTask();
+
+			if (selected == nullptr) {
+				std::cout << "at first, choose a task\n";
+			}
+			else {
+				Date d;
+				if (parseDateInput(deadlineInput->getText(), d)) {
+					taskService.setDeadline(selected->id(), d);
+					deadlineInput->clear();
+					table->rebuild();
+					table->select(selected->id());
+				}
+				else {
+					std::cout << "enter the date as dd/mm/yy\n";
+				}
+			}
 		}
 
 		if (renameTaskButton->takeClick() && selected != nullptr && !titleInput->getText().empty()) {
@@ -561,6 +639,14 @@ public:
 		target.clear(sf::Color(28, 32, 40));
 		for (int i = 0; i < widgets.getsize(); ++i) 
             widgets[i]->draw(target);
+
+		Layout L;
+		L.setSize(screen.x, screen.y);
+
+		sf::RectangleShape line(sf::Vector2f(L.dx(226.f), 1.f));
+		line.setPosition(sf::Vector2f(L.dx(52.f), L.dy(436.f)));
+		line.setFillColor(sf::Color(231, 225, 218));
+		target.draw(line);
 	}
 
 	std::string name() const override { return "TasksScene"; }
@@ -665,16 +751,16 @@ public:
 		table->setPosition(Vec2(L.dx(268.f), L.dy(96.f)));
 		table->setSize(Vec2(L.dx(368.f), L.dy(500.f)));
 
-		ring->setPosition(Vec2(L.dx(740.f), L.dy(110.f)));
-		ring->setSize(Vec2(L.dx(140.f), L.dy(140.f)));
+		ring->setPosition(Vec2(L.dx(724.f), L.dy(96.f)));
+		ring->setSize(Vec2(L.dx(220.f), L.dy(220.f)));
 
-		startButton->setPosition(Vec2(L.dx(676.f), L.dy(300.f)));
+		startButton->setPosition(Vec2(L.dx(676.f), L.dy(377.f)));
 		startButton->setSize(Vec2(L.dx(130.f), L.dy(34.f)));
 
-		pauseButton->setPosition(Vec2(L.dx(816.f), L.dy(300.f)));
+		pauseButton->setPosition(Vec2(L.dx(816.f), L.dy(377.f)));
 		pauseButton->setSize(Vec2(L.dx(130.f), L.dy(34.f)));
 
-		resetButton->setPosition(Vec2(L.dx(676.f), L.dy(344.f)));
+		resetButton->setPosition(Vec2(L.dx(676.f), L.dy(421.f)));
 		resetButton->setSize(Vec2(L.dx(270.f), L.dy(34.f)));
 	}
 
@@ -730,14 +816,14 @@ public:
 
 		const int clockSize = (int)L.fontsize(30.f);
 		const float clockWidth = textWidth(display, clockText, clockSize);
-		drawText(target, display, clockText, Vec2(L.dx(810.f) - clockWidth * 0.5f, L.dy(232.f)), clockSize, sf::Color(74, 59, 51));
+		drawText(target, display, clockText, Vec2(L.dx(810.f) - clockWidth * 0.5f, L.dy(322.f)), clockSize, sf::Color(74, 59, 51));
 
 		const int smallSize = (int)L.fontsize(14.f);
 		const float taskWidth = textWidth(body, taskText, smallSize);
-		drawText(target, body, taskText, Vec2(L.dx(810.f) - taskWidth * 0.5f, L.dy(396.f)), smallSize, sf::Color(138, 126, 116));
+		drawText(target, body, taskText, Vec2(L.dx(810.f) - taskWidth * 0.5f, L.dy(476.f)), smallSize, sf::Color(138, 126, 116));
 
 		const float counterWidth = textWidth(body, counterText, smallSize);
-		drawText(target, body, counterText, Vec2(L.dx(810.f) - counterWidth * 0.5f, L.dy(420.f)), smallSize, sf::Color(138, 126, 116));
+		drawText(target, body, counterText, Vec2(L.dx(810.f) - counterWidth * 0.5f, L.dy(502.f)), smallSize, sf::Color(138, 126, 116));
 
 		const char* stateText = "press start";
 		if (sessionService.getTimer().getState() == TimerState::Work) stateText = "work";
@@ -746,7 +832,7 @@ public:
 
 		const int stateSize = (int)L.fontsize(16.f);
 		const float stateWidth = textWidth(display, stateText, stateSize);
-		drawText(target, display, stateText, Vec2(L.dx(810.f) - stateWidth * 0.5f, L.dy(452.f)), stateSize, sf::Color(74, 59, 51));
+		drawText(target, display, stateText, Vec2(L.dx(810.f) - stateWidth * 0.5f, L.dy(536.f)), stateSize, sf::Color(74, 59, 51));
 	}
 
 	std::string name() const override { return "SessionScene"; }
