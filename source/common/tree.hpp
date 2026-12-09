@@ -91,7 +91,7 @@ public:
 
 	Node* getRoot() const { return root.get(); }
 
-	void clear(Node* node) {
+	void clear() {
 		root.reset();
 	}
 
@@ -162,14 +162,4 @@ private:
 
         return newNode;
 	}
-
-	void clearNode(Node* node) {
-        if (node == nullptr) return;
-
-        for (int i = 0; i < node->children.getsize(); ++i) {
-            clearNode(node->children[i]);
-        }
-
-        delete node;
-    }
 };

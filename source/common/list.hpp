@@ -33,7 +33,7 @@ public:
 template <typename T>
 class List {
 protected:
-    std::shared_ptr<Node<T>> head; 
+    std::unique_ptr<Node<T>> head;
     Node<T>* end; 
     int count;
 

@@ -167,11 +167,15 @@ public:
 			backgroundButton = bgBtnPtr.get();
 			addWidget(std::move(bgBtnPtr));
 
-		backgroundButton->subscribe([this](const events::ClickEvent& e) {
-			std::cout << "[click] background button at " << e.x << "," << e.y << std::endl;
-			backgroundIndex = (backgroundIndex + 1) % BGC;
-			applyBackground();
-		});
+			backgroundButton->subscribe([this](const events::ClickEvent& e) {
+				std::cout << "[click] background button at " << e.x << "," << e.y << std::endl;
+				backgroundIndex = (backgroundIndex + 1) % BGC;
+				applyBackground();
+			});
+
+			startSessionButton->subscribe([this](const events::ClickEvent&) {
+				startRequested = true;
+			});
 	}
 
 	void onResize(Vec2 size) override {
@@ -216,13 +220,6 @@ public:
 		if (phraseTimer >= phraseInterval) {
 			phraseTimer = 0.f;
 			shufflePhrase();
-		}
-
-		if (startSessionButton->takeClick()) startRequested = true;
-
-		if (backgroundButton->takeClick()) {
-			backgroundIndex = (backgroundIndex + 1) % BGC;
-			applyBackground();
 		}
 
 		const Date today = todayDate();
@@ -414,6 +411,128 @@ public:
 			auto rmb = std::make_unique<PillButton>("delete", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
 			removeTaskButton = rmb.get();
 			addWidget(std::move(rmb));
+
+			//event dispatcer:
+
+			addTaskButton->subscribe([this](const events::ClickEvent&) {
+				if (currentCategoryId != 0 && !titleInput->getText().empty()) {
+					Date noDeadline;
+					try {
+						taskService.addTask(currentCategoryId, titleInput->getText(), medium, noDeadline);
+						titleInput->clear();
+						syncWithSelection();
+					} catch (const errors& e) { std::cout << "add task: " << e.msg() << "\n"; }
+				}
+			});
+
+			addSubtaskButton->subscribe([this](const events::ClickEvent&) {
+				Task* parent = table->selectedTask();
+				if (parent != nullptr && !titleInput->getText().empty()) {
+					try {
+						taskService.addSubtask(parent->id(), titleInput->getText());
+						titleInput->clear();
+						syncWithSelection();
+					} catch (const errors& e) { std::cout << "add subtask: " << e.msg() << "\n"; }
+				}
+			});
+
+			addCategoryButton->subscribe([this](const events::ClickEvent&) {
+				if (!titleInput->getText().empty()) {
+					Category& created = categoryService.addCategory(titleInput->getText());
+					currentCategoryId = created.id;
+					titleInput->clear();
+					syncWithSelection();
+				}
+			});
+
+			removeCategoryButton->subscribe([this](const events::ClickEvent&) {
+				if (currentCategoryId != 0) {
+					categoryService.removeCategory(currentCategoryId);
+					pickFirstCategory();
+					syncWithSelection();
+				}
+			});
+
+			renameCategoryButton->subscribe([this](const events::ClickEvent&) {
+				if (currentCategoryId != 0 && !titleInput->getText().empty()) {
+					categoryService.renameCategory(currentCategoryId, titleInput->getText());
+					titleInput->clear();
+				}
+			});
+
+			upButton->subscribe([this](const events::ClickEvent&) {
+				if (currentCategoryId != 0) {
+					categoryService.moveUp(currentCategoryId);
+					syncWithSelection();
+				}
+			});
+
+			downButton->subscribe([this](const events::ClickEvent&) {
+				if (currentCategoryId != 0) {
+					categoryService.moveDown(currentCategoryId);
+					syncWithSelection();
+				}
+			});
+
+			priorityButton->subscribe([this](const events::ClickEvent&) {
+				if (Task* selected = table->selectedTask()) {
+					Priority next = high;
+					if (selected->getPriority() == high) next = medium;
+					else if (selected->getPriority() == medium) next = low;
+					taskService.setPriority(selected->id(), next);
+					table->select(selected->id());
+				}
+			});
+
+			deadlineButton->subscribe([this](const events::ClickEvent&) {
+				if (Task* selected = table->selectedTask()) {
+					Date today = todayDate();
+					Date current = selected->getDeadline();
+					Date next;
+					if (current == today) next = addDays(today, 1);
+					else if (current == addDays(today, 1)) next = addDays(today, 3);
+					else if (current == addDays(today, 3)) next = addDays(today, 7);
+					else if (current == addDays(today, 7)) next = Date();
+					else next = today;
+					taskService.setDeadline(selected->id(), next);
+					table->rebuild();
+					table->select(selected->id());
+				}
+			});
+
+			setDeadlineButton->subscribe([this](const events::ClickEvent&) {
+				if (Task* selected = table->selectedTask()) {
+					Date d;
+					if (parseDateInput(deadlineInput->getText(), d)) {
+						taskService.setDeadline(selected->id(), d);
+						deadlineInput->clear();
+						table->rebuild();
+						table->select(selected->id());
+					} else {
+						std::cout << "enter the date as dd/mm/yy" << std::endl;
+					}
+				} else {
+					std::cout << "at first, choose a task" << std::endl;
+				}
+			});
+
+			renameTaskButton->subscribe([this](const events::ClickEvent&) {
+				if (Task* selected = table->selectedTask()) {
+					if (!titleInput->getText().empty()) {
+						taskService.renameTask(selected->id(), titleInput->getText());
+						titleInput->clear();
+						syncWithSelection();
+						table->select(selected->id());
+					}
+				}
+			});
+
+			removeTaskButton->subscribe([this](const events::ClickEvent&) {
+				if (Task* selected = table->selectedTask()) {
+					taskService.removeTask(selected->id());
+					syncWithSelection();
+				}
+			});
 		}
 
 	void onResize(Vec2 size) override {
@@ -503,9 +622,8 @@ public:
 			syncWithSelection();
 		}
 
-		const bool addTaskClicked = addTaskButton->takeClick();
 		const bool enterPressed = titleInput->takeSubmit();
-		if ((addTaskClicked || enterPressed) && currentCategoryId != 0 && !titleInput->getText().empty()) {
+		if (enterPressed && currentCategoryId != 0 && !titleInput->getText().empty()) {
 			Date noDeadline;
 			try {
 				taskService.addTask(currentCategoryId, titleInput->getText(), medium, noDeadline);
@@ -515,90 +633,9 @@ public:
 			catch (const errors& e) { std::cout << "add task: " << e.msg() << "\n"; }
 		}
 
-		if (addSubtaskButton->takeClick()) {
-			Task* parent = table->selectedTask();
-			if (parent != nullptr && !titleInput->getText().empty()) {
-				try {
-					taskService.addSubtask(parent->id(), titleInput->getText());
-					titleInput->clear();
-					syncWithSelection();
-				}
-				catch (const errors& e) { std::cout << "add subtask: " << e.msg() << "\n"; }
-			}
-		}
-
-		if (addCategoryButton->takeClick() && !titleInput->getText().empty()) {
-			Category& created = categoryService.addCategory(titleInput->getText());
-			currentCategoryId = created.id;
-			titleInput->clear();
-			syncWithSelection();
-		}
-
-		if (removeCategoryButton->takeClick() && currentCategoryId != 0) {
-			categoryService.removeCategory(currentCategoryId);
-			pickFirstCategory();
-			syncWithSelection();
-		}
-
-		if (renameCategoryButton->takeClick() && currentCategoryId != 0 && !titleInput->getText().empty()) {
-			categoryService.renameCategory(currentCategoryId, titleInput->getText());
-			titleInput->clear();
-		}
-
-		if (upButton->takeClick() && currentCategoryId != 0) {
-			categoryService.moveUp(currentCategoryId);
-			syncWithSelection();
-		}
-		if (downButton->takeClick() && currentCategoryId != 0) {
-			categoryService.moveDown(currentCategoryId);
-			syncWithSelection();
-		}
-
 		Category* current = categoryService.find(currentCategoryId);
 
 		Task* selected = table->selectedTask();
-
-		if (priorityButton->takeClick() && selected != nullptr) {
-			Priority next = high;
-			if (selected->getPriority() == high) next = medium;
-			else if (selected->getPriority() == medium) next = low;
-			taskService.setPriority(selected->id(), next);
-			table->select(selected->id());
-		}
-
-		if (deadlineButton->takeClick() && selected != nullptr) {
-			Date today = todayDate();
-			Date current = selected->getDeadline();
-
-			Date next;
-			if (current == today) next = addDays(today, 1);
-			else if (current == addDays(today, 1)) next = addDays(today, 3);
-			else if (current == addDays(today, 3)) next = addDays(today, 7);
-			else if (current == addDays(today, 7)) next = Date();
-			else next = today;
-
-			taskService.setDeadline(selected->id(), next);
-			table->rebuild();
-			table->select(selected->id());
-		}
-
-		if (setDeadlineButton->takeClick()) {
-			if (selected == nullptr) {
-				std::cout << "сначала выберите задачу" << std::endl;
-			}
-			else {
-				Date d;
-				if (parseDateInput(deadlineInput->getText(), d)) {
-					taskService.setDeadline(selected->id(), d);
-					deadlineInput->clear();
-					table->rebuild();
-					table->select(selected->id());
-				}
-				else {
-					std::cout << "enter the date as dd/mm/yy" << std::endl;
-				}
-			}
-		}
 
 		if (deadlineInput->takeSubmit()) {
 			Task* selected = table->selectedTask();
@@ -618,18 +655,6 @@ public:
 					std::cout << "enter the date as dd/mm/yy\n";
 				}
 			}
-		}
-
-		if (renameTaskButton->takeClick() && selected != nullptr && !titleInput->getText().empty()) {
-			taskService.renameTask(selected->id(), titleInput->getText());
-			titleInput->clear();
-			syncWithSelection();
-			table->select(selected->id());
-		}
-
-		if (removeTaskButton->takeClick() && selected != nullptr) {
-			taskService.removeTask(selected->id());
-			syncWithSelection();
 		}
 
 		ring->setRatio(current != nullptr ? current->progres() : 0.0);
@@ -730,6 +755,10 @@ public:
 			auto rb = std::make_unique<PillButton>("reset", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
 			resetButton = rb.get();
 			addWidget(std::move(rb));
+
+			startButton->subscribe([this](const events::ClickEvent&) { sessionService.start(); });
+       		pauseButton->subscribe([this](const events::ClickEvent&) { sessionService.pause(); });
+        	resetButton->subscribe([this](const events::ClickEvent&) { sessionService.reset(); });
 		}
 
 	void onResize(Vec2 size) override {
@@ -782,10 +811,6 @@ public:
 			currentCategoryId = categories->getSelectedId();
 			syncWithSelection();
 		}
-
-		if (startButton->takeClick()) sessionService.start();
-		if (pauseButton->takeClick()) sessionService.pause();
-		if (resetButton->takeClick()) sessionService.reset();
 
 		if (Task* selected = table->selectedTask()) {
 			sessionService.setTaskId(selected->id());
@@ -901,6 +926,16 @@ public:
 		auto mb = std::make_unique<PillButton>("month", Vec2(0.f, 0.f), Vec2(0.f, 0.f));
 		monthButton = mb.get();
 		addWidget(std::move(mb));
+
+		weekButton->subscribe([this](const events::ClickEvent&) {
+            period = Period::Week;
+            updateChart();
+        });
+
+        monthButton->subscribe([this](const events::ClickEvent&) {
+            period = Period::Month;
+            updateChart();
+        });
 	}
 
 	void onResize(Vec2 size) override {
@@ -934,16 +969,7 @@ public:
 		for (int i = 0; i < widgets.getsize(); ++i) widgets[i]->handleEvent(e);
 	}
 
-	void update(float dt) override {
-		if (weekButton->takeClick()) { 
-			period = Period::Week; 
-			updateChart(); 
-		}
-		if (monthButton->takeClick()) { 
-			period = Period::Month; 
-			updateChart(); 
-		}
-	}
+	void update(float dt) override {(void)dt;}
 
 	void draw(sf::RenderTarget& target) override {
 		target.clear(sf::Color(251, 249, 246));

@@ -137,7 +137,6 @@ private:
 	Color fill = Color(244, 240, 234);
 	Color textColor = Color(74, 59, 51);
 	bool hovered = false;
-	bool clicked = false;
 public:
 	PillButton() = default;
 	PillButton(std::string label, Vec2 position, Vec2 box): label(label) {
@@ -150,19 +149,12 @@ public:
 	void setLabel(std::string& l) { label = l; }
 	std::string getLabel() const { return label; }
 
-	bool takeClick() {
-		bool result = clicked;
-		clicked = false;
-		return result;
-	}
-
 	bool handleEvent(const Event& e) override {
 		if (e.type == MouseMoved) {
 			hovered = contains(e.mouse);
 		}
 		else if (e.type == MousePressed && e.button == MouseButton::Left) {
 			if (contains(e.mouse)){
-				clicked = true;
 				events::ClickEvent event(static_cast<int>(e.mouse.x), static_cast<int>(e.mouse.y));
 				dispatch(event);
 			} 
