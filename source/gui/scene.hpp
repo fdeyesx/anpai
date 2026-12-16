@@ -227,7 +227,10 @@ public:
 		int done = 0;
 		
 		for (Listiterator<Category> it = database.categories.begin(); it != database.categories.end_it(); ++it) {
+			int t = 0, d = 0;
 			(*it).tasks.getDueStats(today, total, done);
+			total += t;
+			done += d;
 		}
 
 		dayRing->setRatio(total > 0 ? static_cast<double>(done) / total : 0.0);
@@ -888,7 +891,8 @@ private:
 		}
 
 		chart->setData(values, labels);
-		chart->setShowLabels(period == Period::Week);
+		chart->setShowLabels(true);
+		chart->setLabelStep(period == Period::Week ? 1 : 2);
 	}
 
 	void drawStat(sf::RenderTarget& target, Vec2 at, const std::string& title, const std::string& value) {

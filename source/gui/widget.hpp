@@ -371,6 +371,7 @@ private:
 	bool showLabels = true;
 	bool showMaxValue = true;
 	float labelSize = 11.f;
+	int labelStep = 1;
 public:
 	BarChart() = default;
 	~BarChart() {};
@@ -384,6 +385,7 @@ public:
 	void setShowLabels(bool value) { showLabels = value; }
 	void setShowMaxValue(bool value) { showMaxValue = value; }
 	void setLabelSize(float size) { labelSize = size; }
+	void setLabelStep(int s) { labelStep = s < 1 ? 1 : s; }
 
 	bool isEmpty() const { return values.getsize() == 0; }
 
@@ -429,7 +431,7 @@ public:
 		}
 
 		if (showMaxValue) {
-			const std::string text = std::to_string(static_cast<int>(maxValue())) + " мин";
+			const std::string text = std::to_string(static_cast<int>(maxValue())) + " min";
 			drawText(target, body, text, Vec2(pos.x, pos.y - 18.f), 12, sf::Color(maxColor.r, maxColor.g, maxColor.b, maxColor.a));
 		}
 	}

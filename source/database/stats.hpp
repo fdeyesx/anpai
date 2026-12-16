@@ -128,7 +128,7 @@ public:
 		for (int i = days - 1; i >= 0; --i) {
 			const Date day = addDays(today, -i);
 			StatPoint point;
-			point.label = (period == Period::Week) ? dateText(day) : std::to_string(day.day);
+			point.label = dateText(day);
 			point.minutes = log.minutesOn(day);
 			result.push_back(point);
 		}
