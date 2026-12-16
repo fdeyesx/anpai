@@ -228,7 +228,7 @@ public:
 		
 		for (Listiterator<Category> it = database.categories.begin(); it != database.categories.end_it(); ++it) {
 			int t = 0, d = 0;
-			(*it).tasks.getDueStats(today, total, done);
+			(*it).tasks.getDueStats(today, t, d);
 			total += t;
 			done += d;
 		}
